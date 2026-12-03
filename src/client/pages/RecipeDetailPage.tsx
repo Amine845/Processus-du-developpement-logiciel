@@ -5,6 +5,26 @@ import { recipesApi, ApiError, photoUrl } from '../api/recipes.api'
 import { ConfirmDialog } from '../components/common/ConfirmDialog'
 import type { RecipeDTO } from '../../shared/types/recipe.types'
 
+interface DetailTagItem {
+  label?: string
+  name?: string
+  key?: string
+  tag?: { label?: string }
+}
+
+interface DetailEquipmentItem {
+  label?: string
+  name?: string
+  key?: string
+  equipment?: { label?: string }
+}
+
+type FlexibleRecipeDetail = RecipeDTO & {
+  tags?: (string | DetailTagItem)[]
+  recipeTagLinks?: (string | DetailTagItem)[]
+  recipeEquipments?: (string | DetailEquipmentItem)[]
+}
+
 export const RecipeDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -86,28 +106,32 @@ export const RecipeDetailPage: React.FC = () => {
       </p>
     )
 
+  const detail = recipe as FlexibleRecipeDetail
+
   // Extraction défensive des tags et équipements (gère tous les schémas Prisma)
   const rawTags =
-    (recipe as any).recipeTags ||
-    (recipe as any).tags ||
-    (recipe as any).recipeTagLinks ||
-    []
+    detail.recipeTags || detail.tags || detail.recipeTagLinks || []
   const tagsList: string[] = rawTags
-    .map((t: any) =>
-      typeof t === 'string'
-        ? t
-        : t.label || t.tag?.label || t.name || t.key || '',
-    )
+    .map((t) => {
+      if (typeof t === 'string') return t
+      if (t.label) return t.label
+      if ('tag' in t && t.tag?.label) return t.tag.label
+      if ('name' in t && t.name) return t.name
+      if (t.key) return t.key
+      return ''
+    })
     .filter(Boolean)
 
-  const rawEquipment =
-    (recipe as any).equipment || (recipe as any).recipeEquipments || []
+  const rawEquipment = detail.equipment || detail.recipeEquipments || []
   const equipmentList: string[] = rawEquipment
-    .map((e: any) =>
-      typeof e === 'string'
-        ? e
-        : e.label || e.equipment?.label || e.name || e.key || '',
-    )
+    .map((e) => {
+      if (typeof e === 'string') return e
+      if (e.label) return e.label
+      if ('equipment' in e && e.equipment?.label) return e.equipment.label
+      if ('name' in e && e.name) return e.name
+      if (e.key) return e.key
+      return ''
+    })
     .filter(Boolean)
 
   return (
@@ -205,7 +229,7 @@ export const RecipeDetailPage: React.FC = () => {
       </p>
 
       <p style={{ fontWeight: 600, marginBottom: '24px' }}>
-        🍽️ {recipe.servings} portion(s)
+        {recipe.servings} portion(s)
       </p>
 
       {/* AFFICHAGE DES ÉQUIPEMENTS DE LA BDD */}
