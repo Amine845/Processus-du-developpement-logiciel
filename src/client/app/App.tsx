@@ -335,7 +335,7 @@ const RecipesPage = () => {
                 transition: 'all 0.2s ease',
               }}
             >
-              🔧 {eq.label}
+              {eq.label}
             </button>
           )
         })}
