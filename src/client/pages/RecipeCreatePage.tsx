@@ -2,6 +2,7 @@ import type { TagDTO } from '../../shared/types/tag.types'
 import type { EquipmentDTO } from '../../shared/types/equipment.types'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import IngredientAutocomplete from '../features/ingredients/IngredientAutocomplete'
 import {
   recipePayload,
@@ -30,6 +31,7 @@ export default function RecipeCreatePage() {
   } | null>(null)
   const [catalogError, setCatalogError] = useState(false)
   const [catalogAttempt, setCatalogAttempt] = useState(0)
+
   useEffect(() => {
     let active = true
     Promise.all([recipesApi.getTags(), recipesApi.getEquipment()]).then(
@@ -47,8 +49,10 @@ export default function RecipeCreatePage() {
       active = false
     }
   }, [catalogAttempt])
+
   const toggleId = (ids: number[], id: number) =>
     ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id]
+
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const submitting = useRef(false)
@@ -72,7 +76,7 @@ export default function RecipeCreatePage() {
 
   return (
     <form
-      className="recipe-editor"
+      className="recipe-editor recipe-editor--modern"
       onSubmit={async (event) => {
         event.preventDefault()
         if (submitting.current) return
@@ -104,317 +108,339 @@ export default function RecipeCreatePage() {
         }
       }}
     >
-      <h2>Nouvelle recette</h2>
-      <fieldset disabled={saving}>
-        <label>
-          Titre
-          <input
-            value={title}
-            maxLength={200}
-            required
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </label>
-        <label>
-          Description (facultative)
-          <textarea
-            value={description}
-            maxLength={2000}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </label>
-        <label>
-          Portions
-          <input
-            type="number"
-            min="1"
-            max="1000"
-            step="1"
-            required
-            value={servings}
-            onChange={(e) => setServings(e.target.value)}
-          />
-        </label>
+      <header className="recipe-editor__header">
+        <h2>Nouvelle recette</h2>
+        <p className="recipe-editor__subtitle">
+          Renseigne les informations, ingrédients et étapes de préparation.
+        </p>
+      </header>
 
-        {catalogError ? (
-          <p role="alert">
-            Impossible de charger les tags et équipements.{' '}
-            <button
-              type="button"
-              onClick={() => setCatalogAttempt((value) => value + 1)}
-            >
-              Réessayer le chargement
-            </button>
-          </p>
-        ) : catalogs === null ? (
-          <p role="status">Chargement des tags et équipements…</p>
-        ) : null}
-        {/* SELECTION TAGS BDD */}
-        <div style={{ marginBottom: '20px' }}>
-          <h3 style={{ fontSize: '1.1rem', marginBottom: '12px' }}>
-            Tags de la recette
+      <fieldset disabled={saving} className="recipe-editor__fieldset">
+        {/* SECTION 1 : INFORMATIONS GÉNÉRALES */}
+        <section className="recipe-editor__card">
+          <h3 className="recipe-editor__section-title">
+            Informations générales
           </h3>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {catalogs && catalogs.tags.length === 0 && (
-              <p>Aucun tag disponible.</p>
-            )}
-            {(catalogs?.tags ?? []).map((tag) => {
-              const active = tagIds.includes(tag.id)
-              return (
-                <label
-                  className="recipe-choice"
-                  key={tag.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '6px 16px',
-                    borderRadius: '999px',
-                    border: '1px solid',
-                    borderColor: active
-                      ? 'var(--color-accent)'
-                      : 'var(--color-border)',
-                    background: active
-                      ? 'var(--color-accent)'
-                      : 'var(--color-surface)',
-                    color: active ? 'white' : 'inherit',
-                    cursor: 'pointer',
-                    fontSize: 'var(--text-sm)',
-                    fontWeight: active ? 600 : 400,
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    style={{
-                      position: 'absolute',
-                      opacity: 0,
-                      width: 1,
-                      height: 1,
-                      minHeight: 0,
-                      padding: 0,
-                    }}
-                    checked={active}
-                    onChange={() => setTagIds((ids) => toggleId(ids, tag.id))}
-                  />
-                  <span>{tag.label}</span>
-                </label>
-              )
-            })}
+
+          <div className="recipe-editor__fields">
+            <label className="recipe-editor__field">
+              <span>Titre</span>
+              <input
+                value={title}
+                maxLength={200}
+                required
+                placeholder="Ex. Velouté de patate douce"
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+
+            <label className="recipe-editor__field">
+              <span>Description (facultative)</span>
+              <textarea
+                value={description}
+                maxLength={2000}
+                rows={3}
+                placeholder="Quelques mots sur la recette, astuces ou accompagnement…"
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </label>
+
+            <label className="recipe-editor__field recipe-editor__field--compact">
+              <span>Portions</span>
+              <input
+                type="number"
+                min="1"
+                max="1000"
+                step="1"
+                required
+                value={servings}
+                onChange={(e) => setServings(e.target.value)}
+              />
+            </label>
           </div>
-        </div>
+        </section>
 
-        {/* SELECTION EQUIPEMENT BDD */}
-        <div style={{ marginBottom: '24px' }}>
-          <h3 style={{ fontSize: '1.1rem', marginBottom: '12px' }}>
-            Matériel requis
-          </h3>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {catalogs && catalogs.equipment.length === 0 && (
-              <p>Aucun équipement disponible.</p>
-            )}
-            {(catalogs?.equipment ?? []).map((eq) => {
-              const active = equipmentIds.includes(eq.id)
-              return (
-                <label
-                  className="recipe-choice"
-                  key={eq.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '6px 14px',
-                    borderRadius: '8px',
-                    border: '1px solid',
-                    borderColor: active
-                      ? 'var(--color-text)'
-                      : 'var(--color-border)',
-                    background: active
-                      ? 'var(--color-text)'
-                      : 'var(--color-surface)',
-                    color: active ? 'var(--color-surface)' : 'inherit',
-                    cursor: 'pointer',
-                    fontSize: 'var(--text-sm)',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    style={{
-                      position: 'absolute',
-                      opacity: 0,
-                      width: 1,
-                      height: 1,
-                      minHeight: 0,
-                      padding: 0,
-                    }}
-                    checked={active}
-                    onChange={() =>
-                      setEquipmentIds((ids) => toggleId(ids, eq.id))
+        {/* SECTION 2 : TAGS & MATÉRIEL */}
+        <section className="recipe-editor__card">
+          {catalogError ? (
+            <p role="alert" className="recipe-editor__catalog-error">
+              Impossible de charger les tags et équipements.{' '}
+              <button
+                type="button"
+                className="recipe-editor__link-btn"
+                onClick={() => setCatalogAttempt((value) => value + 1)}
+              >
+                Réessayer le chargement
+              </button>
+            </p>
+          ) : catalogs === null ? (
+            <p role="status" className="recipe-editor__muted">
+              Chargement des tags et équipements…
+            </p>
+          ) : null}
+
+          <div className="recipe-editor__group">
+            <h3 className="recipe-editor__section-title">Tags de la recette</h3>
+            <div className="recipe-editor__chips">
+              {catalogs && catalogs.tags.length === 0 && (
+                <p className="recipe-editor__muted">Aucun tag disponible.</p>
+              )}
+              {(catalogs?.tags ?? []).map((tag) => {
+                const active = tagIds.includes(tag.id)
+                return (
+                  <label
+                    className={`recipe-choice recipe-choice--pill ${active ? 'is-active' : ''}`}
+                    key={tag.id}
+                  >
+                    <input
+                      type="checkbox"
+                      className="recipe-choice__input"
+                      checked={active}
+                      onChange={() => setTagIds((ids) => toggleId(ids, tag.id))}
+                    />
+                    <span>{tag.label}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="recipe-editor__group">
+            <h3 className="recipe-editor__section-title">Matériel requis</h3>
+            <div className="recipe-editor__chips">
+              {catalogs && catalogs.equipment.length === 0 && (
+                <p className="recipe-editor__muted">
+                  Aucun équipement disponible.
+                </p>
+              )}
+              {(catalogs?.equipment ?? []).map((eq) => {
+                const active = equipmentIds.includes(eq.id)
+                return (
+                  <label
+                    className={`recipe-choice recipe-choice--badge ${active ? 'is-active' : ''}`}
+                    key={eq.id}
+                  >
+                    <input
+                      type="checkbox"
+                      className="recipe-choice__input"
+                      checked={active}
+                      onChange={() =>
+                        setEquipmentIds((ids) => toggleId(ids, eq.id))
+                      }
+                    />
+                    <span>{eq.label}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 3 : INGRÉDIENTS */}
+        <section className="recipe-editor__section">
+          <div className="recipe-editor__section-header">
+            <h3 className="recipe-editor__section-title">Ingrédients</h3>
+            <span className="recipe-editor__counter">
+              {ingredients.length} / 100
+            </span>
+          </div>
+
+          <div className="recipe-editor__list">
+            {ingredients.map((line, index) => (
+              <section className="recipe-editor__item-card" key={line.id}>
+                <div className="recipe-editor__item-top">
+                  <span className="recipe-editor__item-badge">
+                    Ingrédient {index + 1}
+                  </span>
+                  <button
+                    type="button"
+                    className="recipe-editor__icon-btn recipe-editor__icon-btn--danger"
+                    aria-label={`Retirer l’ingrédient ${index + 1}`}
+                    title={`Retirer l’ingrédient ${index + 1}`}
+                    onClick={() =>
+                      setIngredients((lines) =>
+                        lines.filter((l) => l.id !== line.id),
+                      )
+                    }
+                  >
+                    <Trash2 size={16} />
+                    <span>Retirer</span>
+                  </button>
+                </div>
+
+                <IngredientAutocomplete
+                  label={`Ingrédient ${index + 1}`}
+                  value={line.selection}
+                  onChange={(selection) => changeLine(line.id, { selection })}
+                  disabled={saving}
+                />
+
+                <div className="recipe-editor__qty-row">
+                  <label className="recipe-editor__field">
+                    <span>Quantité {index + 1}</span>
+                    <input
+                      aria-label={`Quantité ${index + 1}`}
+                      type="number"
+                      step="any"
+                      min="0"
+                      required
+                      placeholder="Ex. 250"
+                      value={line.quantity}
+                      onChange={(e) =>
+                        changeLine(line.id, { quantity: e.target.value })
+                      }
+                    />
+                  </label>
+
+                  <label className="recipe-editor__field">
+                    <span>Unité {index + 1}</span>
+                    <select
+                      value={line.unit}
+                      onChange={(e) =>
+                        changeLine(line.id, {
+                          unit: e.target.value as RecipeUnit,
+                        })
+                      }
+                    >
+                      {RECIPE_UNITS.map((unit) => (
+                        <option key={unit} value={unit}>
+                          {unit === 'piece' ? 'pièce' : unit}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </section>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className="recipe-editor__add-btn"
+            disabled={ingredients.length >= 100}
+            onClick={() =>
+              setIngredients((lines) => [
+                ...lines,
+                {
+                  id: nextId.current++,
+                  selection: null,
+                  quantity: '',
+                  unit: 'g',
+                },
+              ])
+            }
+          >
+            <Plus size={18} />
+            <span>Ajouter un ingrédient</span>
+          </button>
+        </section>
+
+        {/* SECTION 4 : PRÉPARATION */}
+        <section className="recipe-editor__section">
+          <div className="recipe-editor__section-header">
+            <h3 className="recipe-editor__section-title">Préparation</h3>
+            <span className="recipe-editor__counter">{steps.length} / 200</span>
+          </div>
+
+          <div className="recipe-editor__list">
+            {steps.map((step, index) => (
+              <section className="recipe-editor__item-card" key={step.id}>
+                <div className="recipe-editor__item-top">
+                  <span className="recipe-editor__item-badge">
+                    Étape {index + 1}
+                  </span>
+                  <div className="recipe-editor__step-controls">
+                    <button
+                      type="button"
+                      className="recipe-editor__icon-btn"
+                      disabled={index === 0}
+                      aria-label={`Monter l’étape ${index + 1}`}
+                      title={`Monter l’étape ${index + 1}`}
+                      onClick={() => moveStep(index, -1)}
+                    >
+                      <ArrowUp size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="recipe-editor__icon-btn"
+                      disabled={index === steps.length - 1}
+                      aria-label={`Descendre l’étape ${index + 1}`}
+                      title={`Descendre l’étape ${index + 1}`}
+                      onClick={() => moveStep(index, 1)}
+                    >
+                      <ArrowDown size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="recipe-editor__icon-btn recipe-editor__icon-btn--danger"
+                      aria-label={`Retirer l’étape ${index + 1}`}
+                      title={`Retirer l’étape ${index + 1}`}
+                      onClick={() =>
+                        setSteps((current) =>
+                          current.filter((s) => s.id !== step.id),
+                        )
+                      }
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                <label className="recipe-editor__field">
+                  <span className="sr-only">Étape {index + 1}</span>
+                  <textarea
+                    required
+                    maxLength={2000}
+                    rows={3}
+                    placeholder={`Décris l’étape ${index + 1}…`}
+                    value={step.instruction}
+                    onChange={(e) =>
+                      setSteps((current) =>
+                        current.map((s) =>
+                          s.id === step.id
+                            ? { ...s, instruction: e.target.value }
+                            : s,
+                        ),
+                      )
                     }
                   />
-                  <span>{eq.label}</span>
                 </label>
-              )
-            })}
+              </section>
+            ))}
           </div>
-        </div>
 
-        <h3>Ingrédients</h3>
-        {ingredients.map((line, index) => (
-          <section className="recipe-editor__line" key={line.id}>
-            <IngredientAutocomplete
-              label={`Ingrédient ${index + 1}`}
-              value={line.selection}
-              onChange={(selection) => changeLine(line.id, { selection })}
-              disabled={saving}
-            />
-            <label>
-              Quantité {index + 1}
-              <input
-                aria-label={`Quantité ${index + 1}`}
-                type="number"
-                step="any"
-                min="0"
-                required
-                value={line.quantity}
-                onChange={(e) =>
-                  changeLine(line.id, { quantity: e.target.value })
-                }
-              />
-            </label>
-            <label>
-              Unité {index + 1}
-              <select
-                value={line.unit}
-                onChange={(e) =>
-                  changeLine(line.id, { unit: e.target.value as RecipeUnit })
-                }
-              >
-                {RECIPE_UNITS.map((unit) => (
-                  <option key={unit} value={unit}>
-                    {unit === 'piece' ? 'pièce' : unit}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={() =>
-                setIngredients((lines) => lines.filter((l) => l.id !== line.id))
-              }
-            >
-              Retirer l’ingrédient {index + 1}
-            </button>
-          </section>
-        ))}
-        <button
-          type="button"
-          disabled={ingredients.length >= 100}
-          onClick={() =>
-            setIngredients((lines) => [
-              ...lines,
-              {
-                id: nextId.current++,
-                selection: null,
-                quantity: '',
-                unit: 'g',
-              },
-            ])
-          }
-        >
-          Ajouter un ingrédient
-        </button>
+          <button
+            type="button"
+            className="recipe-editor__add-btn"
+            disabled={steps.length >= 200}
+            onClick={() =>
+              setSteps((current) => [
+                ...current,
+                { id: nextId.current++, instruction: '' },
+              ])
+            }
+          >
+            <Plus size={18} />
+            <span>Ajouter une étape</span>
+          </button>
+        </section>
 
-        <h3>Préparation</h3>
-        {steps.map((step, index) => (
-          <section className="recipe-editor__line" key={step.id}>
-            <label>
-              Étape {index + 1}
-              <textarea
-                required
-                maxLength={2000}
-                value={step.instruction}
-                onChange={(e) =>
-                  setSteps((current) =>
-                    current.map((s) =>
-                      s.id === step.id
-                        ? { ...s, instruction: e.target.value }
-                        : s,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <div className="recipe-editor__actions">
-              <button
-                type="button"
-                disabled={index === 0}
-                onClick={() => moveStep(index, -1)}
-              >
-                Monter l’étape {index + 1}
-              </button>
-              <button
-                type="button"
-                disabled={index === steps.length - 1}
-                onClick={() => moveStep(index, 1)}
-              >
-                Descendre l’étape {index + 1}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setSteps((current) => current.filter((s) => s.id !== step.id))
-                }
-              >
-                Retirer l’étape {index + 1}
-              </button>
-            </div>
-          </section>
-        ))}
-        <button
-          type="button"
-          disabled={steps.length >= 200}
-          onClick={() =>
-            setSteps((current) => [
-              ...current,
-              { id: nextId.current++, instruction: '' },
-            ])
-          }
-        >
-          Ajouter une étape
-        </button>
-
-        <p
-          style={{
-            color: 'var(--color-text-muted)',
-            fontSize: 'var(--text-sm)',
-            marginTop: '16px',
-          }}
-        >
-          Les valeurs CIQUAL affichées sont des références pour 100 g, pas les
-          macros calculées de la recette. Le calcul nutritionnel sera fourni par
-          S3-T03. Un ingrédient manuel ne possède aucune valeur nutritionnelle
-          associée.
+        <p className="recipe-editor__disclaimer">
+          Les valeurs CIQUAL affichées sont des références pour 100 g, pas un
+          total nutritionnel de la recette. Un ingrédient manuel ne possède
+          aucune valeur nutritionnelle associée.
         </p>
-        <button
-          type="submit"
-          style={{
-            marginTop: '16px',
-            background: 'var(--color-accent)',
-            color: 'white',
-            border: 'none',
-            padding: '12px',
-            borderRadius: '8px',
-            fontWeight: 'bold',
-          }}
-        >
+
+        {error && (
+          <p role="alert" className="recipe-editor__error">
+            {error}
+          </p>
+        )}
+
+        <button type="submit" className="recipe-editor__submit">
           {saving ? 'Enregistrement…' : 'Enregistrer la recette'}
         </button>
       </fieldset>
-      {error && (
-        <p role="alert" style={{ color: 'red', marginTop: '16px' }}>
-          {error}
-        </p>
-      )}
     </form>
   )
 }

@@ -34,6 +34,8 @@ interface FlexibleEquipment {
 }
 
 interface FlexibleIngredient {
+  id?: number
+  ingredientId?: number
   name?: string
   customName?: string
   canonicalName?: string
@@ -50,12 +52,20 @@ type FlexibleRecipe = RecipeSummaryDTO & {
   recipeEquipments?: (number | FlexibleEquipment)[]
 }
 
+const normalizeText = (value: string) =>
+  value
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+
 const RecipesPage = () => {
   const navigate = useNavigate()
 
   const [recipes, setRecipes] = useState<FlexibleRecipe[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [retryCount, setRetryCount] = useState(0)
 
   // --- CATALOGUES DYNAMIQUES DE LA BDD ---
   const [tagsCatalog, setTagsCatalog] = useState<TagDTO[]>([])
@@ -74,6 +84,7 @@ const RecipesPage = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
   useEffect(() => {
+    let active = true
     const loadAllData = async () => {
       try {
         const [recipesData, tagsData, equipmentData] = await Promise.all([
@@ -81,32 +92,72 @@ const RecipesPage = () => {
           recipesApi.getTags(),
           recipesApi.getEquipment(),
         ])
-        setRecipes(recipesData as FlexibleRecipe[])
+
+        const hydratedRecipes = await Promise.all(
+          (recipesData as FlexibleRecipe[]).map(async (recipe) => {
+            if (recipe.ingredients && recipe.ingredients.length > 0) {
+              return recipe
+            }
+            try {
+              const detail = await recipesApi.getById(Number(recipe.id))
+              return {
+                ...recipe,
+                ingredients: detail.ingredients,
+              } as FlexibleRecipe
+            } catch {
+              return recipe
+            }
+          }),
+        )
+
+        if (!active) return
+        setRecipes(hydratedRecipes)
         setTagsCatalog(tagsData)
         setEquipmentCatalog(equipmentData)
       } catch (err) {
+        if (!active) return
         setError(
           err instanceof ApiError && err.code === 'NETWORK_ERROR'
             ? 'Serveur injoignable. Vérifie qu’il est lancé.'
             : 'Impossible de charger les données.',
         )
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
-    loadAllData()
-  }, [])
+    void loadAllData()
+    return () => {
+      active = false
+    }
+  }, [retryCount])
 
-  // --- FILTRAGE DYNAMIQUE ROBUSTE (TITRE + INGRÉDIENTS + TEXTE GLOBAL) ---
+  const handleRetry = () => {
+    setError(null)
+    setLoading(true)
+    setRetryCount((c) => c + 1)
+  }
+
+  const hasActiveFilters =
+    searchQuery.trim() !== '' ||
+    selectedTagIds.length > 0 ||
+    selectedEquipmentIds.length > 0
+
+  const resetFilters = () => {
+    setSearchQuery('')
+    setSelectedTagIds([])
+    setSelectedEquipmentIds([])
+  }
+
+  // --- FILTRAGE DYNAMIQUE INSENSIBLE À LA CASSE ET AUX ACCENTS ---
   const filteredRecipes = recipes.filter((recipe: FlexibleRecipe) => {
-    const term = searchQuery.toLowerCase().trim()
+    const term = normalizeText(searchQuery)
 
-    // 1. Recherche Texte (Titre, Description, Ingrédients & Sécurité globale)
     let textMatch = true
     if (term) {
-      const matchTitle = recipe.title?.toLowerCase().includes(term) ?? false
-      const matchDescription =
-        recipe.description?.toLowerCase().includes(term) ?? false
+      const matchTitle = normalizeText(recipe.title || '').includes(term)
+      const matchDescription = normalizeText(recipe.description || '').includes(
+        term,
+      )
 
       const matchIngredients =
         recipe.ingredients?.some((ing: FlexibleIngredient) => {
@@ -119,19 +170,40 @@ const RecipesPage = () => {
             ing.ingredient?.name ||
             ing.ingredient?.canonicalName ||
             ''
-          return name.toLowerCase().includes(term)
+          return normalizeText(name).includes(term)
         }) ?? false
 
-      const rawRecipeString = JSON.stringify(recipe).toLowerCase()
+      const matchTags = (recipe.recipeTags || recipe.tags || []).some((t) => {
+        if (typeof t === 'number') {
+          const found = tagsCatalog.find((cat) => cat.id === t)
+          return found ? normalizeText(found.label).includes(term) : false
+        }
+        const label = t.label || t.tag?.label || ''
+        return normalizeText(label).includes(term)
+      })
+
+      const matchEquipment = (
+        recipe.equipment ||
+        recipe.recipeEquipments ||
+        []
+      ).some((e) => {
+        if (typeof e === 'number') {
+          const found = equipmentCatalog.find((cat) => cat.id === e)
+          return found ? normalizeText(found.label).includes(term) : false
+        }
+        const label = e.label || e.equipment?.label || ''
+        return normalizeText(label).includes(term)
+      })
 
       textMatch =
         matchTitle ||
         matchDescription ||
         matchIngredients ||
-        rawRecipeString.includes(term)
+        matchTags ||
+        matchEquipment
     }
 
-    // 2. Extraction sécurisée des IDs des tags et équipements de la recette
+    // Extraction sécurisée des IDs des tags et équipements de la recette
     const recipeTagIds: number[] = (recipe.recipeTags || recipe.tags || [])
       .map((t) => (typeof t === 'number' ? t : t.tagId || t.tag?.id || t.id))
       .filter((id): id is number => Boolean(id))
@@ -146,7 +218,6 @@ const RecipesPage = () => {
       )
       .filter((id): id is number => Boolean(id))
 
-    // 3. Correspondance des filtres
     const tagMatch =
       selectedTagIds.length === 0 ||
       selectedTagIds.every((id) => recipeTagIds.includes(id))
@@ -208,13 +279,31 @@ const RecipesPage = () => {
 
   if (loading)
     return (
-      <p style={{ padding: 'var(--spacing-md)' }}>Chargement des recettes...</p>
+      <p role="status" style={{ padding: 'var(--spacing-md)' }}>
+        Chargement des recettes...
+      </p>
     )
+
   if (error)
     return (
-      <p style={{ padding: 'var(--spacing-md)', color: 'red' }}>
-        Erreur : {error}
-      </p>
+      <div role="alert" style={{ padding: 'var(--spacing-md)' }}>
+        <p style={{ color: 'red', marginBottom: '12px' }}>Erreur : {error}</p>
+        <button
+          type="button"
+          onClick={handleRetry}
+          style={{
+            padding: '8px 16px',
+            borderRadius: '8px',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-surface)',
+            color: 'var(--color-text)',
+            fontWeight: 500,
+            cursor: 'pointer',
+          }}
+        >
+          Réessayer
+        </button>
+      </div>
     )
 
   return (
@@ -244,9 +333,14 @@ const RecipesPage = () => {
             border: '1px solid var(--color-border)',
           }}
         >
-          <Search size={20} color="var(--color-text-muted)" />
+          <Search
+            size={20}
+            color="var(--color-text-muted)"
+            aria-hidden="true"
+          />
           <input
-            type="text"
+            type="search"
+            aria-label="Rechercher une recette ou un ingrédient"
             placeholder="Rechercher une recette ou un ingrédient..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -260,6 +354,8 @@ const RecipesPage = () => {
           />
           {searchQuery && (
             <button
+              type="button"
+              aria-label="Effacer la recherche"
               onClick={() => setSearchQuery('')}
               style={{
                 background: 'none',
@@ -273,19 +369,22 @@ const RecipesPage = () => {
           )}
         </div>
         <button
+          type="button"
+          aria-label="Options de filtres"
           onClick={() => setIsDrawerOpen(true)}
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
             padding: '0 16px',
+            minHeight: '40px',
             background: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
             borderRadius: '8px',
             cursor: 'pointer',
           }}
         >
-          <SlidersHorizontal size={20} />
+          <SlidersHorizontal size={20} aria-hidden="true" />
           <span style={{ display: 'none' }} className="mobile-hidden">
             Filtres
           </span>
@@ -294,13 +393,13 @@ const RecipesPage = () => {
 
       {/* BARRE DES TAGS DYNAMIQUES */}
       <div
+        role="group"
+        aria-label="Filtrer par tags"
         style={{
           display: 'flex',
+          flexWrap: 'wrap',
           gap: '8px',
-          overflowX: 'auto',
-          paddingBottom: '8px',
-          marginBottom: '8px',
-          scrollbarWidth: 'none',
+          marginBottom: '12px',
         }}
       >
         {tagsCatalog.map((tag) => {
@@ -308,6 +407,8 @@ const RecipesPage = () => {
           return (
             <button
               key={tag.id}
+              type="button"
+              aria-pressed={active}
               onClick={() => toggleTag(tag.id)}
               style={{
                 padding: '6px 16px',
@@ -332,15 +433,15 @@ const RecipesPage = () => {
         })}
       </div>
 
-      {/* BARRE DES ÉQUIPEMENTS DYNAMIQUES (EN DESSOUS DE LA RECHERCHE / TAGS) */}
+      {/* BARRE DES ÉQUIPEMENTS DYNAMIQUES */}
       <div
+        role="group"
+        aria-label="Filtrer par matériel requis"
         style={{
           display: 'flex',
+          flexWrap: 'wrap',
           gap: '8px',
-          overflowX: 'auto',
-          paddingBottom: '16px',
-          marginBottom: '16px',
-          scrollbarWidth: 'none',
+          marginBottom: '20px',
         }}
       >
         {equipmentCatalog.map((eq) => {
@@ -348,6 +449,8 @@ const RecipesPage = () => {
           return (
             <button
               key={eq.id}
+              type="button"
+              aria-pressed={active}
               onClick={() => toggleEquipment(eq.id)}
               style={{
                 padding: '6px 14px',
@@ -374,11 +477,49 @@ const RecipesPage = () => {
 
       {/* RÉSULTATS */}
       {recipes.length === 0 ? (
-        <p style={{ padding: 'var(--spacing-md)' }}>Aucune recette trouvée.</p>
+        <div style={{ padding: 'var(--spacing-md)' }}>
+          <p style={{ marginBottom: '12px' }}>
+            Aucune recette enregistrée pour le moment.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/recipes/new')}
+            style={{
+              padding: '10px 16px',
+              borderRadius: '8px',
+              border: 'none',
+              background: 'var(--color-accent)',
+              color: 'white',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Créer une recette
+          </button>
+        </div>
       ) : filteredRecipes.length === 0 ? (
-        <p style={{ padding: 'var(--spacing-md)' }}>
-          Aucune recette ne correspond à ces critères.
-        </p>
+        <div role="status" style={{ padding: 'var(--spacing-md)' }}>
+          <p style={{ marginBottom: '12px' }}>
+            Aucune recette ne correspond à ces critères.
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '8px',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text)',
+                fontWeight: 500,
+                cursor: 'pointer',
+              }}
+            >
+              Réinitialiser les filtres
+            </button>
+          )}
+        </div>
       ) : (
         <div
           style={{
@@ -410,7 +551,7 @@ const RecipesPage = () => {
         </div>
       )}
 
-      {/* TIROIR MOBILE POUR OPTIONS SUPPLÉMENTAIRES SI BESOIN */}
+      {/* TIROIR MOBILE POUR OPTIONS SUPPLÉMENTAIRES */}
       {isDrawerOpen && (
         <>
           <div
@@ -426,6 +567,9 @@ const RecipesPage = () => {
             }}
           />
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Options de filtres"
             style={{
               position: 'fixed',
               bottom: 0,
@@ -453,6 +597,8 @@ const RecipesPage = () => {
                 Options de filtres
               </h3>
               <button
+                type="button"
+                aria-label="Fermer les options de filtres"
                 onClick={() => setIsDrawerOpen(false)}
                 style={{
                   background: 'none',
@@ -474,22 +620,52 @@ const RecipesPage = () => {
               les barres de sélection principales sur l&apos;écran
               d&apos;accueil.
             </p>
-            <button
-              onClick={() => setIsDrawerOpen(false)}
+            <div
               style={{
-                width: '100%',
-                padding: '14px',
-                background: 'var(--color-accent)',
-                color: 'white',
-                border: 'none',
-                borderRadius: '8px',
-                marginTop: '32px',
-                fontWeight: 'bold',
-                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                marginTop: '24px',
               }}
             >
-              Fermer ({filteredRecipes.length} résultats)
-            </button>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetFilters()
+                    setIsDrawerOpen(false)
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    background: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '8px',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Réinitialiser les filtres
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsDrawerOpen(false)}
+                style={{
+                  width: '100%',
+                  padding: '14px',
+                  background: 'var(--color-accent)',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                }}
+              >
+                Fermer ({filteredRecipes.length} résultats)
+              </button>
+            </div>
           </div>
         </>
       )}
@@ -507,18 +683,6 @@ const RecipesPage = () => {
   )
 }
 
-const PlannerPage = () => (
-  <div>
-    <h2 style={{ fontSize: 'var(--text-xl)' }}>Planificateur & courses</h2>
-  </div>
-)
-
-const ProfilePage = () => (
-  <div>
-    <h2 style={{ fontSize: 'var(--text-xl)' }}>Profil & préférences</h2>
-  </div>
-)
-
 function App() {
   return (
     <HashRouter>
@@ -526,10 +690,9 @@ function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/recipes" replace />} />
           <Route path="/recipes" element={<RecipesPage />} />
-          <Route path="/planner" element={<PlannerPage />} />
           <Route path="/recipes/new" element={<RecipeCreatePage />} />
           <Route path="/recipes/:id" element={<RecipeDetailPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="*" element={<Navigate to="/recipes" replace />} />
         </Routes>
       </Layout>
     </HashRouter>
