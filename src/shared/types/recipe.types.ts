@@ -20,31 +20,30 @@ export interface StepDTO {
   position: number
 }
 
-export interface RecipeDTO {
+export interface RecipeSummaryDTO {
   id: number
   title: string
   description: string | null
   servings: number
-  ingredients: IngredientDTO[]
-  steps: StepDTO[]
-  /**
-   * Lecture seule : union des tags des ingrédients de la recette, triée par clé.
-   * Ce ne sont pas des tags de recette (« Gourmand », « Rapide »).
-   */
-  /** Matériel requis, lecture seule ; attribution via les routes dédiées. */
+  photoId: string | null
   equipment?: EquipmentDTO[]
   recipeTags?: TagDTO[]
   ingredientTags?: TagDTO[]
 }
 
-export type CreateRecipeDTO = Omit<
-  RecipeDTO,
-  'id' | 'equipment' | 'recipeTags' | 'ingredientTags' | 'ingredients'
-> & { ingredients: Omit<IngredientDTO, 'tags'>[] }
-export type UpdateRecipeDTO = Partial<CreateRecipeDTO>
+export interface RecipeDTO extends RecipeSummaryDTO {
+  ingredients: IngredientDTO[]
+  steps: StepDTO[]
+}
+
+export type CreateRecipeDTO = RecipeInputDTO
+export type UpdateRecipeDTO = RecipeInputDTO
 
 /** Write contract: array order determines persisted positions; IDs are never CIQUAL codes. */
 export interface RecipeInputDTO {
+  /** Omission on update preserves associations; [] explicitly clears them. */
+  tagIds?: number[]
+  equipmentIds?: number[]
   title: string
   description?: string | null
   servings: number

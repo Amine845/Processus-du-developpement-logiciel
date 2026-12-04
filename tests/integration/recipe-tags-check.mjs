@@ -38,6 +38,7 @@ test('recipe tags: additive migration, independent vocabularies, HTTP lifecycle 
     server = createRecipeServer(
       recipes,
       undefined,
+      undefined,
       createPrismaTagRepository(db),
       tags,
     )

@@ -294,6 +294,7 @@ describe('HTTP /api/tags et /api/ingredients', () => {
   const server = createRecipeServer(
     {} as RecipeRepository,
     undefined,
+    undefined,
     repository,
   )
   const bare = createRecipeServer({} as RecipeRepository)

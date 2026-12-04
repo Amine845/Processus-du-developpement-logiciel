@@ -38,6 +38,7 @@ test('recipe equipment: additive migration, independent vocabularies, HTTP lifec
     server = createRecipeServer(
       recipes,
       undefined,
+      undefined,
       createPrismaTagRepository(db),
       undefined,
       tags,
