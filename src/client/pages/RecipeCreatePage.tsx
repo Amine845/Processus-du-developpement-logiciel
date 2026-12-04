@@ -1,3 +1,5 @@
+import NutritionDisplay from '../features/recipes/NutritionDisplay'
+import type { NutritionDTO } from '../../shared/types/nutrition.types'
 import type { TagDTO } from '../../shared/types/tag.types'
 import type { EquipmentDTO } from '../../shared/types/equipment.types'
 import { useEffect, useRef, useState } from 'react'
@@ -6,6 +8,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import IngredientAutocomplete from '../features/ingredients/IngredientAutocomplete'
 import {
   recipePayload,
+  nutritionPayload,
   type IngredientDraft,
 } from '../features/recipes/recipe-form'
 import { RECIPE_UNITS, type RecipeUnit } from '../../shared/types/recipe.types'
@@ -21,6 +24,29 @@ export default function RecipeCreatePage() {
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([
     { id: 1, selection: null, quantity: '', unit: 'g' },
   ])
+  const [preview, setPreview] = useState<{
+    ingredients: IngredientDraft[]
+    servings: string
+    result: NutritionDTO | string
+  } | null>(null)
+  const latestPreview = useRef(0)
+  async function previewNutrition() {
+    const requestId = ++latestPreview.current
+    try {
+      const result = await recipesApi.previewNutrition(
+        nutritionPayload({ ingredients, servings }),
+      )
+      if (requestId === latestPreview.current)
+        setPreview({ ingredients, servings, result })
+    } catch (cause) {
+      if (requestId !== latestPreview.current) return
+      setPreview({
+        ingredients,
+        servings,
+        result: cause instanceof Error ? cause.message : 'Aperçu indisponible.',
+      })
+    }
+  }
   const [steps, setSteps] = useState([{ id: 1, instruction: '' }])
 
   const [tagIds, setTagIds] = useState<number[]>([])
@@ -271,7 +297,9 @@ export default function RecipeCreatePage() {
                 <IngredientAutocomplete
                   label={`Ingrédient ${index + 1}`}
                   value={line.selection}
-                  onChange={(selection) => changeLine(line.id, { selection })}
+                  onChange={(selection) =>
+                    changeLine(line.id, { selection, edibleMassG: undefined })
+                  }
                   disabled={saving}
                 />
 
@@ -287,7 +315,10 @@ export default function RecipeCreatePage() {
                       placeholder="Ex. 250"
                       value={line.quantity}
                       onChange={(e) =>
-                        changeLine(line.id, { quantity: e.target.value })
+                        changeLine(line.id, {
+                          quantity: e.target.value,
+                          edibleMassG: undefined,
+                        })
                       }
                     />
                   </label>
@@ -299,6 +330,7 @@ export default function RecipeCreatePage() {
                       onChange={(e) =>
                         changeLine(line.id, {
                           unit: e.target.value as RecipeUnit,
+                          edibleMassG: undefined,
                         })
                       }
                     >
@@ -309,6 +341,20 @@ export default function RecipeCreatePage() {
                       ))}
                     </select>
                   </label>
+                  {['ml', 'l', 'piece'].includes(line.unit) && (
+                    <label className="recipe-editor__field">
+                      Masse comestible totale (g, facultatif)
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={line.edibleMassG ?? ''}
+                        onChange={(e) =>
+                          changeLine(line.id, { edibleMassG: e.target.value })
+                        }
+                      />
+                    </label>
+                  )}
                 </div>
               </section>
             ))}
@@ -333,6 +379,19 @@ export default function RecipeCreatePage() {
             <Plus size={18} />
             <span>Ajouter un ingrédient</span>
           </button>
+          <button type="button" onClick={previewNutrition}>
+            Estimer les apports
+          </button>
+          {preview?.ingredients === ingredients &&
+            preview.servings === servings &&
+            (typeof preview.result === 'string' ? (
+              <p role="alert">{preview.result}</p>
+            ) : (
+              <NutritionDisplay
+                nutrition={preview.result}
+                servings={Number(servings)}
+              />
+            ))}
         </section>
 
         {/* SECTION 4 : PRÉPARATION */}

@@ -59,6 +59,7 @@ model RecipeIngredient {
   id           Int        @id @default(autoincrement())
   recipeId     Int
   ingredientId Int
+  edibleMassG  Float?
   quantity     Float
   unit         String
   position     Int

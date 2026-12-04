@@ -172,6 +172,27 @@ test('legacy collision migration, POST/GET/PUT/reload, exact identities, inactiv
       created.steps.map((s) => s.instruction),
       ['Couper', 'Cuire'],
     )
+    const weighed = input('Masse explicite', [
+      {
+        canonicalName: origin.name,
+        ciqualCode: '20009',
+        quantity: 2,
+        unit: 'piece',
+        edibleMassG: 100,
+      },
+    ])
+    const preview = await call('POST', '/nutrition', weighed)
+    assert.equal(preview.status, 200)
+    const saved = await (await call('POST', '', weighed)).json()
+    assert.deepEqual(saved.nutrition, await preview.json())
+    assert.equal(saved.ingredients[0].edibleMassG, 100)
+    for (const mass of [-1, 0, '100']) {
+      const bad = {
+        ...weighed,
+        ingredients: [{ ...weighed.ingredients[0], edibleMassG: mass }],
+      }
+      assert.equal((await call('PUT', `/${saved.id}`, bad)).status, 400)
+    }
     const variant = await (
       await call(
         'POST',
@@ -328,6 +349,8 @@ test('legacy collision migration, POST/GET/PUT/reload, exact identities, inactiv
     await db.$disconnect()
     db = new PrismaClient({ datasources: { db: { url } } })
     await start()
+    const reread = await (await call('GET', `/${saved.id}`)).json()
+    assert.equal(reread.ingredients[0].edibleMassG, 100)
     const reloaded = await (await call('GET', `/${created.id}`)).json()
     assert.equal(reloaded.ingredients[0].ciqualCode, '20010')
     assert.equal(reloaded.ingredients[0].quantity, 21)

@@ -8,6 +8,7 @@ import {
 export interface IngredientDraft {
   id: number
   selection: IngredientSelection | null
+  edibleMassG?: string
   quantity: string
   unit: RecipeUnit
 }
@@ -20,11 +21,10 @@ export interface RecipeDraft {
   ingredients: IngredientDraft[]
   steps: { id: number; instruction: string }[]
 }
-export function recipePayload(draft: RecipeDraft): RecipeInputDTO {
-  const title = draft.title.trim()
+export function nutritionPayload(
+  draft: Pick<RecipeDraft, 'ingredients' | 'servings'>,
+) {
   const servings = Number(draft.servings)
-  if (!title || title.length > 200)
-    throw new Error('Indiquez un titre de 1 à 200 caractères.')
   if (!Number.isInteger(servings) || servings < 1 || servings > 1000)
     throw new Error('Indiquez un nombre de portions entier entre 1 et 1000.')
   if (!draft.ingredients.length || draft.ingredients.length > 100)
@@ -41,13 +41,27 @@ export function recipePayload(draft: RecipeDraft): RecipeInputDTO {
       )
     if (!RECIPE_UNITS.includes(line.unit))
       throw new Error(`Ingrédient ${i + 1} : unité invalide.`)
+    const mass = line.edibleMassG ? Number(line.edibleMassG) : null
+    if (mass !== null && (!Number.isFinite(mass) || mass <= 0))
+      throw new Error(
+        `Ingrédient ${i + 1} : indiquez une masse comestible positive.`,
+      )
     return {
+      ...(mass === null ? {} : { edibleMassG: mass }),
       canonicalName: line.selection.name,
       ciqualCode: line.selection.mode === 'ciqual' ? line.selection.code : null,
       quantity,
       unit: line.unit,
     }
   })
+  return { ingredients, servings }
+}
+
+export function recipePayload(draft: RecipeDraft): RecipeInputDTO {
+  const title = draft.title.trim()
+  if (!title || title.length > 200)
+    throw new Error('Indiquez un titre de 1 à 200 caractères.')
+  const { servings, ingredients } = nutritionPayload(draft)
   if (
     !draft.steps.length ||
     draft.steps.length > 200 ||

@@ -38,7 +38,7 @@
     "test:tags": "npm run build:server && node --test tests/integration/ingredient-tags-check.mjs",
     "test:ciqual:classification": "npm run build:server && node --test tests/integration/ciqual-classification-check.mjs",
     "ciqual:classify:report": "node scripts/ciqual-classification-report.mjs",
-    "test:recipe:ciqual": "npm run build:server && node --test tests/integration/recipe-ciqual-check.mjs",
+    "test:recipe:ciqual": "npm run build:server && node --test tests/unit/recipe-nutrition-check.mjs tests/integration/recipe-ciqual-check.mjs",
     "test:recipe:ui": "npm run build:server && vitest run tests/integration/recipe-selection-ui.test.jsx"
   },
   "prisma": {
