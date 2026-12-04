@@ -1,3 +1,4 @@
+import type { NutritionDTO } from '../../shared/types/nutrition.types'
 import type { RecipeTagSummaryDTO } from '../../shared/types/tag.types'
 import type { EquipmentSummaryDTO } from '../../shared/types/equipment.types'
 import type {
@@ -63,7 +64,7 @@ async function request<T>(
   return res.status === 204 ? (undefined as T) : res.json()
 }
 
-const json = (method: string, body: RecipeInputDTO): RequestInit => ({
+const json = (method: string, body: unknown): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
@@ -73,6 +74,8 @@ export const photoUrl = (photoId: string | null | undefined) =>
   photoId ? `${API_ROOT}/photos/${photoId}.webp` : undefined
 
 export const recipesApi = {
+  previewNutrition: (input: Pick<RecipeInputDTO, 'ingredients' | 'servings'>) =>
+    request<NutritionDTO>('/nutrition', json('POST', input)),
   getTags: () =>
     request<RecipeTagSummaryDTO[]>('/recipe-tags', undefined, API_ROOT),
   getEquipment: () =>

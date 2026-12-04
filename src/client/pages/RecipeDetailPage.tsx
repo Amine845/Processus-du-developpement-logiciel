@@ -1,3 +1,4 @@
+import NutritionDisplay from '../features/recipes/NutritionDisplay'
 import CiqualNutrientPreview from '../features/ingredients/CiqualNutrientPreview'
 import React, { useEffect, useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
@@ -644,19 +645,12 @@ export const RecipeDetailPage: React.FC = () => {
         )}
       </div>
 
-      <p
-        style={{
-          fontSize: '12px',
-          color: 'var(--color-text-muted)',
-          textAlign: 'center',
-          marginTop: '40px',
-          borderTop: '1px solid var(--color-border)',
-          paddingTop: '16px',
-        }}
-      >
-        Les valeurs de référence CIQUAL ne sont pas un total nutritionnel de la
-        recette.
-      </p>
+      {recipe.nutrition && (
+        <NutritionDisplay
+          nutrition={recipe.nutrition}
+          servings={recipe.servings}
+        />
+      )}
 
       <ConfirmDialog
         open={confirmOpen}
