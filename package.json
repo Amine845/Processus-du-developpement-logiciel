@@ -53,6 +53,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.4",
+    "sharp": "^0.35.5",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
@@ -80,5 +81,9 @@
     "vite-plugin-electron": "^1.1.2",
     "vite-plugin-electron-renderer": "^1.0.0",
     "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "tar": ">=8.0.2",
+    "minimatch": ">=10.0.1"
   }
 }

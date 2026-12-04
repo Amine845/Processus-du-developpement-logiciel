@@ -5,6 +5,7 @@ export interface RecipeSummary {
   id: number
   title: string
   description: string | null
+  photoId: string | null
   servings: number
   /** Lecture seule : union des tags actifs des ingrédients, triée par clé. */
   /** Matériel requis, lecture seule ; attribution via les routes dédiées. */
@@ -28,6 +29,9 @@ export interface RecipeDetail extends RecipeSummary {
 
 /** Validated input: positions are derived from array order by the repository. */
 export interface RecipeInput {
+  /** Omission on update preserves associations; [] explicitly clears them. */
+  tagIds?: number[]
+  equipmentIds?: number[]
   title: string
   description: string | null
   servings: number
@@ -51,6 +55,10 @@ export interface RecipeRepository {
   update(id: number, input: RecipeInput): Promise<RecipeDetail | null>
   /** false means absent. Steps and ingredient lines are deleted by cascade. */
   deleteById(id: number): Promise<boolean>
+  /** null = recette absente ou sans photo. */
+  getPhotoId(id: number): Promise<string | null>
+  /** Remplace la photo. Retourne l'ancien photoId (ou null), undefined si la recette n'existe pas. */
+  setPhoto(id: number, photoId: string): Promise<string | null | undefined>
 }
 
 export class RecipeReadError extends Error {
@@ -81,5 +89,19 @@ export class RecipeAssociationError extends Error {
   ) {
     super(code)
     this.name = 'RecipeAssociationError'
+  }
+}
+
+export class RecipeCatalogError extends Error {
+  constructor(
+    readonly code:
+      | 'INVALID_RECIPE_TAG'
+      | 'INACTIVE_RECIPE_TAG'
+      | 'INVALID_EQUIPMENT'
+      | 'INACTIVE_EQUIPMENT',
+    readonly catalogId: number,
+  ) {
+    super(code)
+    this.name = 'RecipeCatalogError'
   }
 }

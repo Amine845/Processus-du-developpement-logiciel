@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { recipesApi } from '../api/recipes.api'
-import type { RecipeDTO } from '../../shared/types/recipe.types'
+import type { RecipeSummaryDTO } from '../../shared/types/recipe.types'
 
 export default function RecipeListPage() {
-  const [recipes, setRecipes] = useState<RecipeDTO[] | null>(null)
+  const [recipes, setRecipes] = useState<RecipeSummaryDTO[] | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let active = true

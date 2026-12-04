@@ -105,6 +105,7 @@ before(async () => {
   server = createRecipeServer(
     createPrismaRecipeRepository(db),
     createPrismaCiqualRepository(db),
+    undefined,
     createPrismaTagRepository(db),
   )
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))

@@ -10,6 +10,7 @@ datasource db {
 model Recipe {
   id          Int                @id @default(autoincrement())
   title       String             @unique
+  photoId     String?            @unique
   description String?
   servings    Int
   ingredients RecipeIngredient[]

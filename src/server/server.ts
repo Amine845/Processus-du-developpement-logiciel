@@ -1,3 +1,5 @@
+import { InvalidImageError, type PhotoStorage } from './domain/photo-storage.js'
+import { createPhotoStorage } from './infrastructure/photo-storage.js'
 import { createPrismaRecipeEquipmentRepository } from './infrastructure/prisma-recipe-equipment-repository.js'
 import {
   RecipeEquipmentReadError,
@@ -19,6 +21,7 @@ import { createServer, type IncomingMessage } from 'node:http'
 import {
   RecipeConflictError,
   RecipeAssociationError,
+  RecipeCatalogError,
   type RecipeRepository,
 } from './domain/recipe-repository.js'
 import { createRecipes } from './application/recipes.js'
@@ -49,6 +52,7 @@ import {
   CIQUAL_SEARCH_MIN_LENGTH,
 } from '../shared/types/ciqual.types.js'
 
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 const MAX_BODY_BYTES = 100 * 1024
 const isValidId = (id: number) =>
   Number.isInteger(id) && id >= 1 && id <= 2147483647
@@ -62,13 +66,14 @@ class HttpError extends Error {
   }
 }
 
-function readJsonBody(request: IncomingMessage): Promise<unknown> {
-  if (
-    !/^application\/json\s*(;|$)/i.test(request.headers['content-type'] ?? '')
-  ) {
+function readBody(
+  request: IncomingMessage,
+  { maxBytes, contentType }: { maxBytes: number; contentType: RegExp },
+): Promise<Buffer> {
+  if (!contentType.test(request.headers['content-type'] ?? '')) {
     return Promise.reject(new HttpError(415, 'UNSUPPORTED_MEDIA_TYPE'))
   }
-  if (Number(request.headers['content-length']) > MAX_BODY_BYTES) {
+  if (Number(request.headers['content-length']) > maxBytes) {
     return Promise.reject(new HttpError(413, 'PAYLOAD_TOO_LARGE'))
   }
   return new Promise((resolve, reject) => {
@@ -85,21 +90,28 @@ function readJsonBody(request: IncomingMessage): Promise<unknown> {
     request.on('data', (chunk: Buffer) => {
       if (settled) return
       size += chunk.length
-      if (size > MAX_BODY_BYTES)
-        return fail(new HttpError(413, 'PAYLOAD_TOO_LARGE'))
+      if (size > maxBytes) return fail(new HttpError(413, 'PAYLOAD_TOO_LARGE'))
       chunks.push(chunk)
     })
     request.on('end', () => {
       if (settled) return
       settled = true
-      try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))
-      } catch {
-        reject(new HttpError(400, 'INVALID_JSON'))
-      }
+      resolve(Buffer.concat(chunks))
     })
     request.on('error', () => fail(new HttpError(400, 'INVALID_BODY')))
   })
+}
+
+async function readJsonBody(request: IncomingMessage): Promise<unknown> {
+  const body = await readBody(request, {
+    maxBytes: MAX_BODY_BYTES,
+    contentType: /^application\/json\s*(;|$)/i,
+  })
+  try {
+    return JSON.parse(body.toString('utf8'))
+  } catch {
+    throw new HttpError(400, 'INVALID_JSON')
+  }
 }
 
 /**
@@ -109,11 +121,12 @@ function readJsonBody(request: IncomingMessage): Promise<unknown> {
 export function createRecipeServer(
   repository: RecipeRepository,
   ciqualRepository?: CiqualRepository,
+  photos?: PhotoStorage,
   tagRepository?: IngredientTagRepository,
   recipeTagRepository?: RecipeTagRepository,
   equipmentRepository?: RecipeEquipmentRepository,
 ) {
-  const recipes = createRecipes(repository)
+  const recipes = createRecipes(repository, photos)
   const ciqual = ciqualRepository ? createCiqual(ciqualRepository) : undefined
   const tags = tagRepository ? createIngredientTags(tagRepository) : undefined
   return createServer(async (request, response) => {
@@ -425,6 +438,48 @@ export function createRecipeServer(
         return
       }
 
+      const photoGet = /^\/api\/photos\/([0-9a-f]{32})\.webp$/.exec(path)
+      if (photos && photoGet) {
+        if (method !== 'GET') {
+          send(405, { error: 'METHOD_NOT_ALLOWED' }, { Allow: 'GET' })
+          return
+        }
+        const data = await photos.read(photoGet[1])
+        if (!data) {
+          send(404, { error: 'PHOTO_NOT_FOUND' })
+          return
+        }
+        response.writeHead(200, {
+          'Content-Type': 'image/webp',
+          'Content-Length': data.length,
+          'Cache-Control': 'public, max-age=31536000, immutable',
+          'X-Content-Type-Options': 'nosniff',
+        })
+        response.end(data)
+        return
+      }
+
+      const photoPut = /^\/api\/recipes\/(\d+)\/photo$/.exec(path)
+      if (photos && photoPut) {
+        const id = Number(photoPut[1])
+        if (!isValidId(id)) {
+          send(400, { error: 'INVALID_RECIPE_ID' })
+          return
+        }
+        if (method !== 'PUT') {
+          send(405, { error: 'METHOD_NOT_ALLOWED' }, { Allow: 'PUT' })
+          return
+        }
+        const raw = await readBody(request, {
+          maxBytes: MAX_PHOTO_BYTES,
+          contentType: /^image\/(jpeg|png|webp)\s*(;|$)/i,
+        })
+        const photoId = await recipes.setPhoto(id, raw)
+        if (photoId === undefined) send(404, { error: 'RECIPE_NOT_FOUND' })
+        else send(200, { photoId })
+        return
+      }
+
       if (path === '/api/recipes') {
         if (method === 'GET') {
           send(200, await recipes.findAll())
@@ -498,8 +553,15 @@ export function createRecipeServer(
         error instanceof RecipeTagWriteError
       ) {
         send(503, { error: 'TAG_WRITE_FAILED' })
+      } else if (error instanceof InvalidImageError) {
+        send(400, { error: 'INVALID_IMAGE' })
       } else if (error instanceof RecipeValidationError) {
         send(400, { error: 'INVALID_RECIPE', issues: error.issues })
+      } else if (error instanceof RecipeCatalogError) {
+        send(error.code.startsWith('INACTIVE_') ? 409 : 400, {
+          error: error.code,
+          catalogId: error.catalogId,
+        })
       } else if (error instanceof RecipeAssociationError) {
         send(400, { error: error.code, ciqualCode: error.ciqualCode })
       } else if (error instanceof RecipeConflictError) {
@@ -514,11 +576,16 @@ export function createRecipeServer(
   })
 }
 
-export async function startServer(databaseUrl: string, port = 3001) {
+export async function startServer(
+  databaseUrl: string,
+  port = 3001,
+  photosDir = process.env.PHOTOS_DIR ?? 'uploads/recipes',
+) {
   const persistence = createPersistence(databaseUrl)
   const server = createRecipeServer(
     createPrismaRecipeRepository(persistence.client),
     createPrismaCiqualRepository(persistence.client),
+    createPhotoStorage(photosDir),
     createPrismaTagRepository(persistence.client),
     createPrismaRecipeTagRepository(persistence.client),
     createPrismaRecipeEquipmentRepository(persistence.client),
