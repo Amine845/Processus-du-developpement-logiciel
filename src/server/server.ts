@@ -25,7 +25,10 @@ import {
   type RecipeRepository,
 } from './domain/recipe-repository.js'
 import { createRecipes } from './application/recipes.js'
-import { RecipeValidationError } from './application/recipe-input.js'
+import {
+  parseNutritionInput,
+  RecipeValidationError,
+} from './application/recipe-input.js'
 import { createPersistence } from './infrastructure/prisma.js'
 import { createPrismaRecipeRepository } from './infrastructure/prisma-recipe-repository.js'
 import { createPrismaCiqualRepository } from './infrastructure/prisma-ciqual-repository.js'
@@ -477,6 +480,16 @@ export function createRecipeServer(
         const photoId = await recipes.setPhoto(id, raw)
         if (photoId === undefined) send(404, { error: 'RECIPE_NOT_FOUND' })
         else send(200, { photoId })
+        return
+      }
+
+      if (path === '/api/recipes/nutrition' && repository.previewNutrition) {
+        if (method !== 'POST') {
+          send(405, { error: 'METHOD_NOT_ALLOWED' }, { Allow: 'POST' })
+          return
+        }
+        const input = parseNutritionInput(await readJsonBody(request))
+        send(200, await repository.previewNutrition(input))
         return
       }
 

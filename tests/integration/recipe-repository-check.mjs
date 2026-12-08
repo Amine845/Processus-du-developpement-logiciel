@@ -128,12 +128,23 @@ test('empty list, deterministic list, exact detail, ordered steps and absent id'
   ]
   assert.deepEqual(await repository.findAll(), summaries)
   assert.deepEqual(await repository.findAll(), summaries)
-  assert.deepEqual(await repository.findById(10), {
+  const { nutrition, ...detail } = await repository.findById(10)
+  assert.deepEqual(
+    nutrition.lines.map((line) => line.position),
+    [1, 3],
+  )
+  assert.ok(
+    nutrition.macros.every(
+      (macro) => macro.total === null && macro.totalLines === 2,
+    ),
+  )
+  assert.deepEqual(detail, {
     ...summaries[0],
     ingredients: [
       {
         ciqualCode: null,
         ingredientId: 9,
+        edibleMassG: null,
         canonicalName: 'Carotte',
         position: 1,
         quantity: 200,
@@ -143,6 +154,7 @@ test('empty list, deterministic list, exact detail, ordered steps and absent id'
       {
         ciqualCode: null,
         ingredientId: 8,
+        edibleMassG: null,
         canonicalName: 'Eau',
         position: 3,
         quantity: 0.5,
@@ -156,7 +168,13 @@ test('empty list, deterministic list, exact detail, ordered steps and absent id'
       { position: 3, instruction: 'Servir.' },
     ],
   })
-  assert.deepEqual(await repository.findById(20), {
+  const { nutrition: empty, ...emptyDetail } = await repository.findById(20)
+  assert.ok(
+    empty.macros.every(
+      (macro) => macro.total === null && macro.totalLines === 0,
+    ),
+  )
+  assert.deepEqual(emptyDetail, {
     ...summaries[1],
     ingredients: [],
     steps: [],

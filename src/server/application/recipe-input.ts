@@ -14,29 +14,7 @@ export class RecipeValidationError extends Error {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-export function parseRecipeInput(body: unknown): RecipeInput {
-  if (!isRecord(body)) {
-    throw new RecipeValidationError(['body must be a JSON object'])
-  }
-  const issues: string[] = []
-
-  const title = typeof body.title === 'string' ? body.title.trim() : ''
-  if (title.length < 1 || title.length > 200) {
-    issues.push('title: 1 to 200 characters required')
-  }
-
-  let description: string | null = null
-  if (body.description !== undefined && body.description !== null) {
-    if (
-      typeof body.description !== 'string' ||
-      body.description.length > 2000
-    ) {
-      issues.push('description: string of at most 2000 characters or null')
-    } else {
-      description = body.description.trim() || null
-    }
-  }
-
+function parseNutritionFields(body: Record<string, unknown>, issues: string[]) {
   const servings = body.servings
   if (
     typeof servings !== 'number' ||
@@ -64,6 +42,17 @@ export function parseRecipeInput(body: unknown): RecipeInput {
       const canonicalName =
         typeof line.canonicalName === 'string' ? line.canonicalName.trim() : ''
       const unit = typeof line.unit === 'string' ? line.unit.trim() : ''
+      const mass = line.edibleMassG
+      if (
+        mass != null &&
+        (typeof mass !== 'number' ||
+          !Number.isFinite(mass) ||
+          mass <= 0 ||
+          !['ml', 'l', 'piece'].includes(unit))
+      )
+        issues.push(
+          `${at}.edibleMassG: positive finite mass for ml, l or piece required`,
+        )
       const quantity = line.quantity
       const ciqualCode = line.ciqualCode === undefined ? null : line.ciqualCode
       if (
@@ -87,6 +76,7 @@ export function parseRecipeInput(body: unknown): RecipeInput {
       }
       if (typeof quantity === 'number') {
         ingredients.push({
+          ...(typeof mass === 'number' ? { edibleMassG: mass } : {}),
           canonicalName,
           ciqualCode: ciqualCode as string | null,
           unit,
@@ -95,6 +85,43 @@ export function parseRecipeInput(body: unknown): RecipeInput {
       }
     })
   }
+
+  return { servings: servings as number, ingredients }
+}
+
+export function parseNutritionInput(body: unknown) {
+  if (!isRecord(body))
+    throw new RecipeValidationError(['body must be a JSON object'])
+  const issues: string[] = []
+  const input = parseNutritionFields(body, issues)
+  if (issues.length) throw new RecipeValidationError(issues)
+  return input
+}
+
+export function parseRecipeInput(body: unknown): RecipeInput {
+  if (!isRecord(body)) {
+    throw new RecipeValidationError(['body must be a JSON object'])
+  }
+  const issues: string[] = []
+
+  const title = typeof body.title === 'string' ? body.title.trim() : ''
+  if (title.length < 1 || title.length > 200) {
+    issues.push('title: 1 to 200 characters required')
+  }
+
+  let description: string | null = null
+  if (body.description !== undefined && body.description !== null) {
+    if (
+      typeof body.description !== 'string' ||
+      body.description.length > 2000
+    ) {
+      issues.push('description: string of at most 2000 characters or null')
+    } else {
+      description = body.description.trim() || null
+    }
+  }
+
+  const { servings, ingredients } = parseNutritionFields(body, issues)
 
   const steps: RecipeInput['steps'] = []
   if (
