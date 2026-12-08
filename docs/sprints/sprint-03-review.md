@@ -7,14 +7,14 @@
 - Objectif : parcours ingrédients CIQUAL, recette persistée et macros expliquées.
 - Scénario : [démo](sprint-03-demo.md).
 
-| Élément engagé | Attendu | Résultat réel / preuve | Retour PO | Suite |
-| --- | --- | --- | --- | --- |
-| S3-T01 | Aliments/plats distincts | À renseigner | | |
-| S3-T02 | Identité persistée et vraie préparation | À renseigner | | |
-| S3-T03/#65 | Macros, couverture, portions et fiche | À renseigner | | |
-| #29 | Bibliothèque/recherche | À renseigner | | |
-| #71/#27 si retenus | Tags et filtres | À renseigner | | |
-| #72 si retenue | Photo persistante | À renseigner | | |
+| Élément engagé     | Attendu                                 | Résultat réel / preuve | Retour PO | Suite |
+| ------------------ | --------------------------------------- | ---------------------- | --------- | ----- |
+| S3-T01             | Aliments/plats distincts                | À renseigner           |           |       |
+| S3-T02             | Identité persistée et vraie préparation | À renseigner           |           |       |
+| S3-T03/#65         | Macros, couverture, portions et fiche   | À renseigner           |           |       |
+| #29                | Bibliothèque/recherche                  | À renseigner           |           |       |
+| #71/#27 si retenus | Tags et filtres                         | À renseigner           |           |       |
+| #72 si retenue     | Photo persistante                       | À renseigner           |           |       |
 
 ## Qualité et écarts
 

@@ -14,16 +14,16 @@ Date / participants / facilitateur : à renseigner.
 
 ## Échanges
 
-| À conserver | À améliorer | Cause observée / preuve |
-| --- | --- | --- |
-| À renseigner | À renseigner | À renseigner |
+| À conserver  | À améliorer  | Cause observée / preuve |
+| ------------ | ------------ | ----------------------- |
+| À renseigner | À renseigner | À renseigner            |
 
 ## Actions d'amélioration retenues
 
 Choisir une ou deux actions concrètes, avec porteur et date de vérification ; ne pas inventer les noms ni les échéances.
 
-| Action | Porteur | Échéance | Mesure de réussite | Vérification |
-| --- | --- | --- | --- | --- |
-| À décider | À décider | À décider | À décider | Prochain sprint |
+| Action    | Porteur   | Échéance  | Mesure de réussite | Vérification    |
+| --------- | --------- | --------- | ------------------ | --------------- |
+| À décider | À décider | À décider | À décider          | Prochain sprint |
 
 Vérifier aussi les actions de la rétrospective précédente avant d'en ajouter.
