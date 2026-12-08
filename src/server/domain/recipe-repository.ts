@@ -1,3 +1,4 @@
+import type { NutritionDTO } from '../../shared/types/nutrition.types.js'
 import type { EquipmentDTO } from '../../shared/types/equipment.types.js'
 import type { TagRef } from './tag-repository.js'
 
@@ -15,10 +16,12 @@ export interface RecipeSummary {
 }
 
 export interface RecipeDetail extends RecipeSummary {
+  nutrition?: NutritionDTO
   ingredients: {
     ingredientId: number
     ciqualCode: string | null
     canonicalName: string
+    edibleMassG?: number | null
     quantity: number
     unit: string
     position: number
@@ -38,6 +41,7 @@ export interface RecipeInput {
   ingredients: {
     canonicalName: string
     ciqualCode?: string | null
+    edibleMassG?: number | null
     quantity: number
     unit: string
   }[]
@@ -46,6 +50,9 @@ export interface RecipeInput {
 
 /** List: ascending id. Detail collections: ascending position. */
 export interface RecipeRepository {
+  previewNutrition?(
+    input: Pick<RecipeInput, 'ingredients' | 'servings'>,
+  ): Promise<NutritionDTO>
   findAll(): Promise<RecipeSummary[]>
   /** null means absent; persistence failures reject with RecipeReadError. */
   findById(id: number): Promise<RecipeDetail | null>

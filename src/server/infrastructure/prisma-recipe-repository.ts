@@ -1,3 +1,5 @@
+import { MACROS } from '../../shared/types/nutrition.types.js'
+import { calculateNutrition } from '../application/recipe-nutrition.js'
 import type { EquipmentDTO } from '../../shared/types/equipment.types.js'
 import { resolveIngredient } from './ingredient-identity.js'
 import { Prisma, type PrismaClient } from '@prisma/client'
@@ -40,6 +42,19 @@ const listSelect = {
   },
 } as const
 
+const nutritionSelect = {
+  code: true,
+  active: true,
+  version: true,
+  baseQuantity: true,
+  baseUnit: true,
+  import: { select: { source: true, fileSha256: true } },
+  nutrients: {
+    where: { key: { in: MACROS.map((m) => m.key) } },
+    select: { key: true, unit: true, status: true, value: true },
+  },
+} as const
+
 const detailSelect = {
   ...summary,
   ingredients: {
@@ -47,6 +62,7 @@ const detailSelect = {
     select: {
       ingredientId: true,
       quantity: true,
+      edibleMassG: true,
       unit: true,
       position: true,
       ingredient: {
@@ -54,7 +70,7 @@ const detailSelect = {
           canonicalName: true,
           tags: activeTagsSelect,
           ciqualCode: true,
-          ciqualFood: { select: { name: true } },
+          ciqualFood: { select: { name: true, ...nutritionSelect } },
         },
       },
     },
@@ -95,6 +111,13 @@ async function readDetail(db: Db, id: number): Promise<RecipeDetail | null> {
   const { tags, equipment, ...fields } = recipe
   return {
     ...fields,
+    nutrition: calculateNutrition(
+      ingredients,
+      recipe.servings,
+      recipe.ingredients.flatMap(({ ingredient }) =>
+        ingredient.ciqualFood ? [ingredient.ciqualFood] : [],
+      ),
+    ),
     equipment: sortEquipment(equipment.map((link) => link.equipment)),
     recipeTags: sortTags(tags.map(({ tag }) => tag)),
     ingredients,
@@ -131,6 +154,7 @@ async function children(
     lines.push({
       position: index + 1,
       quantity: line.quantity,
+      edibleMassG: line.edibleMassG ?? null,
       unit: line.unit,
       ingredientId,
     })
@@ -234,6 +258,20 @@ export function createPrismaRecipeRepository(
   client: PrismaClient,
 ): RecipeRepository {
   return {
+    async previewNutrition(input) {
+      const codes = input.ingredients.flatMap((line) =>
+        line.ciqualCode ? [line.ciqualCode] : [],
+      )
+      try {
+        const foods = await client.ciqualFood.findMany({
+          where: { code: { in: codes } },
+          select: nutritionSelect,
+        })
+        return calculateNutrition(input.ingredients, input.servings, foods)
+      } catch {
+        throw new RecipeReadError()
+      }
+    },
     async findAll() {
       try {
         const recipes = await client.recipe.findMany({

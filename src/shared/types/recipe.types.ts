@@ -1,3 +1,4 @@
+import type { NutritionDTO } from './nutrition.types.js'
 import type { EquipmentDTO } from './equipment.types'
 import type { TagDTO } from './tag.types'
 
@@ -7,6 +8,7 @@ export interface IngredientDTO {
   ingredientId: number
   ciqualCode: string | null
   canonicalName: string
+  edibleMassG?: number | null
   quantity: number
   unit: RecipeUnit | string
   position: number
@@ -32,6 +34,7 @@ export interface RecipeSummaryDTO {
 }
 
 export interface RecipeDTO extends RecipeSummaryDTO {
+  nutrition?: NutritionDTO
   ingredients: IngredientDTO[]
   steps: StepDTO[]
 }
@@ -50,6 +53,7 @@ export interface RecipeInputDTO {
   ingredients: {
     canonicalName: string
     ciqualCode?: string | null
+    edibleMassG?: number | null
     quantity: number
     unit: RecipeUnit
   }[]
