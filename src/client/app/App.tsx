@@ -13,6 +13,7 @@ import { RecipeCreatePage } from '../pages/RecipeCreatePage'
 import { RecipeCard } from '../components/recipe/RecipeCard'
 import { RecipeDetailPage } from '../pages/RecipeDetailPage.tsx'
 import { ConfirmDialog } from '../components/common/ConfirmDialog'
+import { ShoppingListPage } from '../pages/ShoppingListPage'
 
 import { recipesApi, ApiError, photoUrl } from '../api/recipes.api.ts'
 import type { RecipeSummaryDTO } from '../../shared/types/recipe.types'
@@ -690,6 +691,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/recipes" replace />} />
           <Route path="/recipes" element={<RecipesPage />} />
+          <Route path="/planner" element={<ShoppingListPage />} />
           <Route path="/recipes/new" element={<RecipeCreatePage />} />
           <Route path="/recipes/:id" element={<RecipeDetailPage />} />
           <Route path="*" element={<Navigate to="/recipes" replace />} />

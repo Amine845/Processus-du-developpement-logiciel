@@ -1,6 +1,6 @@
 import React from 'react'
 import { NavLink } from 'react-router-dom'
-import { BookOpen, PlusCircle } from 'lucide-react'
+import { BookOpen, PlusCircle, ShoppingCart } from 'lucide-react'
 import './BottomNav.css'
 
 export const BottomNav: React.FC = () => {
@@ -24,6 +24,16 @@ export const BottomNav: React.FC = () => {
       >
         <PlusCircle size={22} />
         <span>Créer</span>
+      </NavLink>
+
+      <NavLink
+        to="/planner"
+        className={({ isActive }) =>
+          `bottom-nav-item ${isActive ? 'is-active' : ''}`
+        }
+      >
+        <ShoppingCart size={20} />
+        <span>Courses</span>
       </NavLink>
     </nav>
   )
