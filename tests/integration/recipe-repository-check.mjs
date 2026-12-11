@@ -110,6 +110,10 @@ test('empty list, deterministic list, exact detail, ordered steps and absent id'
       title: 'Z soupe',
       servings: 3,
       description: 'Description',
+      diet: {
+        vegan: 'unknown',
+        vegetarian: 'unknown',
+      },
       photoId: null,
       equipment: [],
       recipeTags: [],
@@ -120,6 +124,10 @@ test('empty list, deterministic list, exact detail, ordered steps and absent id'
       title: 'A soupe',
       servings: 2,
       description: null,
+      diet: {
+        vegan: 'unknown',
+        vegetarian: 'unknown',
+      },
       photoId: null,
       equipment: [],
       recipeTags: [],
