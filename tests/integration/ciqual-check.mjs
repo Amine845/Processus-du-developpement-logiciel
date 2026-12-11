@@ -9,7 +9,7 @@ import {
   rmSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -62,38 +62,16 @@ test('isolated migration, imports, rejection, rollback and conservation', async 
       join(root, 'src/server/prisma/schema.prisma'),
       join(temp, 'prisma/schema.prisma'),
     )
-    cpSync(
-      join(root, 'src/server/prisma/migrations'),
-      join(temp, 'prisma/migrations'),
-      { recursive: true },
-    )
-    // Apply pre-CIQUAL migrations first, insert old-format rows, then deploy additive migration.
-    const addition = join(
-      temp,
-      'prisma/migrations/20261102090000_ciqual_subset',
-    )
-    rmSync(addition, { recursive: true })
-    const updateMigration = join(
-      temp,
-      'prisma/migrations/20261102140000_ciqual_sync',
-    )
-    rmSync(updateMigration, { recursive: true })
-    // Les migrations postérieures (tags) sont réintroduites en dernier, dans l'ordre chronologique.
-    const tagsMigration = join(
-      temp,
-      'prisma/migrations/20261108090000_ingredient_tags',
-    )
-    rmSync(tagsMigration, { recursive: true })
-    const classificationMigration = join(
-      temp,
-      'prisma/migrations/20261105120000_ciqual_categories',
-    )
-    rmSync(classificationMigration, { recursive: true })
-    const identityMigration = join(
-      temp,
-      'prisma/migrations/20261105140000_ingredient_identity',
-    )
-    rmSync(identityMigration, { recursive: true })
+    const migrations = join(root, 'src/server/prisma/migrations')
+    const staged = join(temp, 'prisma/migrations')
+    // Start with the schema that existed just before the first CIQUAL migration.
+    cpSync(migrations, staged, {
+      recursive: true,
+      filter: (path) =>
+        dirname(path) !== migrations ||
+        !/^\d/.test(basename(path)) ||
+        basename(path) < '20261102090000_ciqual_subset',
+    })
     const deploy = () => {
       const r = spawnSync(
         process.execPath,
@@ -119,37 +97,7 @@ test('isolated migration, imports, rejection, rollback and conservation', async 
     await db.$executeRawUnsafe(
       `INSERT INTO RecipeStep (recipeId, position, instruction) VALUES (51, 1, 'Préparer')`,
     )
-    cpSync(
-      join(root, 'src/server/prisma/migrations/20261102090000_ciqual_subset'),
-      addition,
-      { recursive: true },
-    )
-    cpSync(
-      join(root, 'src/server/prisma/migrations/20261102140000_ciqual_sync'),
-      updateMigration,
-      { recursive: true },
-    )
-    cpSync(
-      join(root, 'src/server/prisma/migrations/20261108090000_ingredient_tags'),
-      tagsMigration,
-      { recursive: true },
-    )
-    cpSync(
-      join(
-        root,
-        'src/server/prisma/migrations/20261105120000_ciqual_categories',
-      ),
-      classificationMigration,
-      { recursive: true },
-    )
-    cpSync(
-      join(
-        root,
-        'src/server/prisma/migrations/20261105140000_ingredient_identity',
-      ),
-      identityMigration,
-      { recursive: true },
-    )
+    cpSync(migrations, staged, { recursive: true })
     deploy()
     const before = await db.recipe.findMany({
       include: { ingredients: true, steps: true },
