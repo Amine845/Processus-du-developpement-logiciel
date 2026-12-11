@@ -357,6 +357,47 @@ export const RecipeDetailPage: React.FC = () => {
         </div>
       )}
 
+      {recipe.diet && (
+        <div
+          aria-label="Régimes alimentaires calculés automatiquement"
+          style={{
+            display: 'flex',
+            gap: '8px',
+            flexWrap: 'wrap',
+            marginBottom: '16px',
+          }}
+        >
+          {(['vegetarian', 'vegan'] as const).map((key) => {
+            const status = recipe.diet?.[key] ?? 'unknown'
+            const label = key === 'vegetarian' ? 'Végétarien' : 'Végan'
+            const statusLabel =
+              status === 'yes' ? label : status === 'no' ? `Non ${label.toLowerCase()}` : `${label} : à vérifier`
+            const background =
+              status === 'yes'
+                ? 'var(--color-success, #16803c)'
+                : status === 'no'
+                  ? 'var(--color-danger, #b42318)'
+                  : 'var(--color-border)'
+            return (
+              <span
+                key={key}
+                title="Calculé à partir des groupes et sous-groupes CIQUAL des ingrédients"
+                style={{
+                  background,
+                  color: status === 'unknown' ? 'var(--color-text)' : 'white',
+                  padding: '4px 12px',
+                  borderRadius: '999px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                }}
+              >
+                {statusLabel}
+              </span>
+            )
+          })}
+        </div>
+      )}
+
       {recipe.description && (
         <p
           style={{

@@ -35,6 +35,25 @@ export default function RecipeListPage() {
           {recipes.map((recipe) => (
             <li key={recipe.id}>
               <Link to={`/recipes/${recipe.id}`}>{recipe.title}</Link>
+              {recipe.diet && (
+                <span style={{ display: 'inline-flex', gap: 6, marginLeft: 8, flexWrap: 'wrap' }}>
+                  {recipe.diet.vegetarian === 'yes' && (
+                    <small aria-label="Végétarien" style={{ color: 'var(--color-success, #16803c)' }}>
+                      Végétarien
+                    </small>
+                  )}
+                  {recipe.diet.vegan === 'yes' && (
+                    <small aria-label="Végan" style={{ color: 'var(--color-success, #16803c)' }}>
+                      Végan
+                    </small>
+                  )}
+                  {(recipe.diet.vegetarian === 'unknown' || recipe.diet.vegan === 'unknown') && (
+                    <small title="Classification CIQUAL insuffisante" style={{ color: 'var(--color-text-muted)' }}>
+                      À vérifier
+                    </small>
+                  )}
+                </span>
+              )}
             </li>
           ))}
         </ul>

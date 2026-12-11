@@ -1,5 +1,6 @@
 import { MACROS } from '../../shared/types/nutrition.types.js'
 import { calculateNutrition } from '../application/recipe-nutrition.js'
+import { calculateRecipeDiet, type CiqualDietFood } from '../application/recipe-diet.js'
 import type { EquipmentDTO } from '../../shared/types/equipment.types.js'
 import { resolveIngredient } from './ingredient-identity.js'
 import { Prisma, type PrismaClient } from '@prisma/client'
@@ -35,14 +36,31 @@ const summary = {
   equipment: activeEquipmentSelect,
 } as const
 
+const dietarySelect = {
+  code: true,
+  name: true,
+  category: true,
+  groupCode: true,
+  subgroupCode: true,
+  detailGroupCode: true,
+} as const
+
 const listSelect = {
   ...summary,
   ingredients: {
-    select: { ingredient: { select: { tags: activeTagsSelect } } },
+    select: {
+      ingredient: {
+        select: {
+          tags: activeTagsSelect,
+          ciqualFood: { select: dietarySelect },
+        },
+      },
+    },
   },
 } as const
 
 const nutritionSelect = {
+  ...dietarySelect,
   code: true,
   active: true,
   version: true,
@@ -70,7 +88,7 @@ const detailSelect = {
           canonicalName: true,
           tags: activeTagsSelect,
           ciqualCode: true,
-          ciqualFood: { select: { name: true, ...nutritionSelect } },
+          ciqualFood: { select: { ...nutritionSelect } },
         },
       },
     },
@@ -111,6 +129,11 @@ async function readDetail(db: Db, id: number): Promise<RecipeDetail | null> {
   const { tags, equipment, ...fields } = recipe
   return {
     ...fields,
+    diet: calculateRecipeDiet(
+      recipe.ingredients.map(({ ingredient }) =>
+        ingredient.ciqualFood as CiqualDietFood | null,
+      ),
+    ),
     nutrition: calculateNutrition(
       ingredients,
       recipe.servings,
@@ -282,6 +305,11 @@ export function createPrismaRecipeRepository(
           equipment: sortEquipment(equipment.map((link) => link.equipment)),
           recipeTags: sortTags(tags.map(({ tag }) => tag)),
           ...recipe,
+          diet: calculateRecipeDiet(
+            ingredients.map(({ ingredient }) =>
+              ingredient.ciqualFood as CiqualDietFood | null,
+            ),
+          ),
           ingredientTags: unionTags(
             ingredients.map(({ ingredient }) => ({
               tags: ingredient.tags.map(({ tag }) => tag),

@@ -1,6 +1,7 @@
 import type { NutritionDTO } from '../../shared/types/nutrition.types.js'
 import type { EquipmentDTO } from '../../shared/types/equipment.types.js'
 import type { TagRef } from './tag-repository.js'
+import type { RecipeDietDTO } from '../../shared/types/recipe-diet.types.js'
 
 export interface RecipeSummary {
   id: number
@@ -13,6 +14,8 @@ export interface RecipeSummary {
   equipment?: EquipmentDTO[]
   recipeTags?: TagRef[]
   ingredientTags: TagRef[]
+  /** Profil végétarien/végan calculé depuis les aliments CIQUAL. */
+  diet?: RecipeDietDTO
 }
 
 export interface RecipeDetail extends RecipeSummary {

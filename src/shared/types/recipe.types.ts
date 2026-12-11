@@ -1,6 +1,7 @@
 import type { NutritionDTO } from './nutrition.types.js'
 import type { EquipmentDTO } from './equipment.types'
 import type { TagDTO } from './tag.types'
+import type { RecipeDietDTO } from './recipe-diet.types'
 
 export type RecipeUnit = 'g' | 'kg' | 'ml' | 'l' | 'piece'
 
@@ -31,6 +32,8 @@ export interface RecipeSummaryDTO {
   equipment?: EquipmentDTO[]
   recipeTags?: TagDTO[]
   ingredientTags?: TagDTO[]
+  /** Calculé côté serveur depuis les groupes/sous-groupes CIQUAL. */
+  diet?: RecipeDietDTO
 }
 
 export interface RecipeDTO extends RecipeSummaryDTO {
