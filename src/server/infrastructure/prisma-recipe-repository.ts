@@ -1,6 +1,9 @@
 import { MACROS } from '../../shared/types/nutrition.types.js'
 import { calculateNutrition } from '../application/recipe-nutrition.js'
-import { calculateRecipeDiet, type CiqualDietFood } from '../application/recipe-diet.js'
+import {
+  calculateRecipeDiet,
+  type CiqualDietFood,
+} from '../application/recipe-diet.js'
 import type { EquipmentDTO } from '../../shared/types/equipment.types.js'
 import { resolveIngredient } from './ingredient-identity.js'
 import { Prisma, type PrismaClient } from '@prisma/client'
@@ -130,8 +133,8 @@ async function readDetail(db: Db, id: number): Promise<RecipeDetail | null> {
   return {
     ...fields,
     diet: calculateRecipeDiet(
-      recipe.ingredients.map(({ ingredient }) =>
-        ingredient.ciqualFood as CiqualDietFood | null,
+      recipe.ingredients.map(
+        ({ ingredient }) => ingredient.ciqualFood as CiqualDietFood | null,
       ),
     ),
     nutrition: calculateNutrition(
@@ -306,8 +309,9 @@ export function createPrismaRecipeRepository(
           recipeTags: sortTags(tags.map(({ tag }) => tag)),
           ...recipe,
           diet: calculateRecipeDiet(
-            ingredients.map(({ ingredient }) =>
-              ingredient.ciqualFood as CiqualDietFood | null,
+            ingredients.map(
+              ({ ingredient }) =>
+                ingredient.ciqualFood as CiqualDietFood | null,
             ),
           ),
           ingredientTags: unionTags(

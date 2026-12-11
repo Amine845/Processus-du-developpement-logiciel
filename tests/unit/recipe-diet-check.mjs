@@ -22,7 +22,11 @@ test('aliments végétaux CIQUAL : végétariens et végans', () => {
   })
   assert.deepEqual(
     classifyCiqualDiet(
-      food({ groupCode: '04', subgroupCode: '0403', detailGroupCode: '040309' }),
+      food({
+        groupCode: '04',
+        subgroupCode: '0403',
+        detailGroupCode: '040309',
+      }),
     ),
     { vegetarian: 'yes', vegan: 'yes' },
   )
@@ -36,23 +40,31 @@ test('viandes, poissons et huiles de poisson : ni végétariens ni végans', () 
     ['04', '0407'],
     ['09', '0904'],
   ]) {
-    assert.deepEqual(
-      classifyCiqualDiet(food({ groupCode, subgroupCode })),
-      { vegetarian: 'no', vegan: 'no' },
-    )
+    assert.deepEqual(classifyCiqualDiet(food({ groupCode, subgroupCode })), {
+      vegetarian: 'no',
+      vegan: 'no',
+    })
   }
 })
 
 test('œufs et produits laitiers : végétariens mais non végans', () => {
   assert.deepEqual(
     classifyCiqualDiet(
-      food({ groupCode: '04', subgroupCode: '0410', detailGroupCode: '041001' }),
+      food({
+        groupCode: '04',
+        subgroupCode: '0410',
+        detailGroupCode: '041001',
+      }),
     ),
     { vegetarian: 'yes', vegan: 'no' },
   )
   assert.deepEqual(
     classifyCiqualDiet(
-      food({ groupCode: '05', subgroupCode: '0501', detailGroupCode: '050101' }),
+      food({
+        groupCode: '05',
+        subgroupCode: '0501',
+        detailGroupCode: '050101',
+      }),
     ),
     { vegetarian: 'yes', vegan: 'no' },
   )
@@ -80,7 +92,11 @@ test('miel : végétarien mais non végan', () => {
 test('alternatives végétales laitières : végétariennes et véganes', () => {
   assert.deepEqual(
     classifyCiqualDiet(
-      food({ groupCode: '05', subgroupCode: '0503', detailGroupCode: '050306' }),
+      food({
+        groupCode: '05',
+        subgroupCode: '0503',
+        detailGroupCode: '050306',
+      }),
     ),
     { vegetarian: 'yes', vegan: 'yes' },
   )
@@ -146,10 +162,10 @@ test('omelettes CIQUAL : œuf végétarien, lardons non végétariens', () => {
 })
 
 test('unclassified, plat mixte et ingrédient manuel restent à vérifier', () => {
-  assert.deepEqual(
-    classifyCiqualDiet(food({ category: 'unclassified' })),
-    { vegetarian: 'unknown', vegan: 'unknown' },
-  )
+  assert.deepEqual(classifyCiqualDiet(food({ category: 'unclassified' })), {
+    vegetarian: 'unknown',
+    vegan: 'unknown',
+  })
   assert.deepEqual(
     classifyCiqualDiet(
       food({ category: 'unclassified', groupCode: '04', subgroupCode: '0409' }),

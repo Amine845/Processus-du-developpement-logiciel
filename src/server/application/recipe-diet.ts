@@ -135,7 +135,8 @@ export function classifyCiqualDiet(
     if (subgroup === '0904') return result('no', 'no') // huiles de poissons
     if (subgroup === '0901') return result('yes', 'no') // beurres
     if (subgroup === '0902') return result('yes', 'yes') // huiles végétales
-    if (subgroup === '0903' || subgroup === '0905') return result('yes', 'unknown')
+    if (subgroup === '0903' || subgroup === '0905')
+      return result('yes', 'unknown')
   }
 
   // Le groupe 07 mélange sucres et miels : le code de groupe ne suffit pas.
@@ -149,13 +150,21 @@ export function classifyCiqualDiet(
 
   // Détection de quelques ingrédients animaux identifiables dans le libellé,
   // même lorsqu'ils sont rangés dans une famille générique.
-  if (/\bgelatine\b|\bgraisse animale\b|\bsaindoux\b|\bgraisse de canard\b|\bbouillon de (viande|volaille|poulet|boeuf|poisson)\b|\bextrait de viande\b/.test(name)) {
+  if (
+    /\bgelatine\b|\bgraisse animale\b|\bsaindoux\b|\bgraisse de canard\b|\bbouillon de (viande|volaille|poulet|boeuf|poisson)\b|\bextrait de viande\b/.test(
+      name,
+    )
+  ) {
     return result('no', 'no')
   }
   if (/\bmiel\b|\bgele[e]? royale\b|\bpropolis\b/.test(name)) {
     return result('yes', 'no')
   }
-  if (/\b(lait de vache|lait de chevre|lait de brebis|lait entier|lait demi-ecreme|lait ecreme|lait concentre|lait en poudre|beurre|creme|fromage|yaourt|petit-lait|lactoserum)\b/.test(name)) {
+  if (
+    /\b(lait de vache|lait de chevre|lait de brebis|lait entier|lait demi-ecreme|lait ecreme|lait concentre|lait en poudre|beurre|creme|fromage|yaourt|petit-lait|lactoserum)\b/.test(
+      name,
+    )
+  ) {
     return result('yes', 'no')
   }
   if (/\b(oeuf|ovoproduit|albumine)\b/.test(name)) {

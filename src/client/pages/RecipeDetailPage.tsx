@@ -371,7 +371,11 @@ export const RecipeDetailPage: React.FC = () => {
             const status = recipe.diet?.[key] ?? 'unknown'
             const label = key === 'vegetarian' ? 'Végétarien' : 'Végan'
             const statusLabel =
-              status === 'yes' ? label : status === 'no' ? `Non ${label.toLowerCase()}` : `${label} : à vérifier`
+              status === 'yes'
+                ? label
+                : status === 'no'
+                  ? `Non ${label.toLowerCase()}`
+                  : `${label} : à vérifier`
             const background =
               status === 'yes'
                 ? 'var(--color-success, #16803c)'
