@@ -127,11 +127,6 @@ export const ShoppingListPage = () => {
         }
     }, [plan])
 
-    // Les cases cochées sont propres à la semaine affichée
-    useEffect(() => {
-        setChecked(new Set())
-    }, [weekStart])
-
     const recipesById = useMemo(
         () => new Map((recipes ?? []).map((r) => [r.id, r])),
         [recipes],
@@ -171,6 +166,12 @@ export const ShoppingListPage = () => {
     const pending = [...weekCounts.keys()].some((id) => !(id in details))
 
     // --- Actions ---
+
+    const changeWeek = (next: Date | ((prev: Date) => Date)) => {
+        setWeekStart(next)
+        setChecked(new Set())
+    }
+
     const addRecipe = (recipeId: number) => {
         if (!picker) return
         const key = slotKey(picker.day, picker.meal)
@@ -234,7 +235,7 @@ export const ShoppingListPage = () => {
                     type="button"
                     style={navButton}
                     aria-label="Semaine précédente"
-                    onClick={() => setWeekStart((w) => addDays(w, -7))}
+                    onClick={() => changeWeek((w) => addDays(w, -7))}
                 >
                     <ChevronLeft size={18} />
                 </button>
@@ -243,14 +244,14 @@ export const ShoppingListPage = () => {
                     type="button"
                     style={navButton}
                     aria-label="Semaine suivante"
-                    onClick={() => setWeekStart((w) => addDays(w, 7))}
+                    onClick={() => changeWeek((w) => addDays(w, 7))}
                 >
                     <ChevronRight size={18} />
                 </button>
                 <button
                     type="button"
                     style={navButton}
-                    onClick={() => setWeekStart(startOfWeek(new Date()))}
+                    onClick={() => changeWeek(startOfWeek(new Date()))}
                 >
                     Aujourd'hui
                 </button>
