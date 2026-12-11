@@ -140,10 +140,10 @@ export const ShoppingListPage = () => {
     }
   }, [plan])
 
-    const recipesById = useMemo(
-        () => new Map((recipes ?? []).map((r) => [r.id, r])),
-        [recipes],
-    )
+  const recipesById = useMemo(
+    () => new Map((recipes ?? []).map((r) => [r.id, r])),
+    [recipes],
+  )
 
   // Combien de fois chaque recette apparaît cette semaine
   const weekCounts = useMemo(() => {
@@ -178,20 +178,20 @@ export const ShoppingListPage = () => {
   )
   const pending = [...weekCounts.keys()].some((id) => !(id in details))
 
-    // --- Actions ---
+  // --- Actions ---
 
-    const changeWeek = (next: Date | ((prev: Date) => Date)) => {
-        setWeekStart(next)
-        setChecked(new Set())
-    }
+  const changeWeek = (next: Date | ((prev: Date) => Date)) => {
+    setWeekStart(next)
+    setChecked(new Set())
+  }
 
-    const addRecipe = (recipeId: number) => {
-        if (!picker) return
-        const key = slotKey(picker.day, picker.meal)
-        setPlan((prev) => ({ ...prev, [key]: [...(prev[key] ?? []), recipeId] }))
-        setPicker(null)
-        setSearch('')
-    }
+  const addRecipe = (recipeId: number) => {
+    if (!picker) return
+    const key = slotKey(picker.day, picker.meal)
+    setPlan((prev) => ({ ...prev, [key]: [...(prev[key] ?? []), recipeId] }))
+    setPicker(null)
+    setSearch('')
+  }
 
   const removeRecipe = (key: string, index: number) => {
     setPlan((prev) => {
@@ -234,41 +234,43 @@ export const ShoppingListPage = () => {
     <div>
       <h2 style={{ fontSize: 'var(--text-xl)' }}>Planificateur & courses</h2>
 
-            {/* Navigation de semaine */}
-            <div
-                style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    margin: '12px 0 16px',
-                    flexWrap: 'wrap',
-                }}
-            >
-                <button
-                    type="button"
-                    style={navButton}
-                    aria-label="Semaine précédente"
-                    onClick={() => changeWeek((w) => addDays(w, -7))}
-                >
-                    <ChevronLeft size={18} />
-                </button>
-                <strong style={{ minWidth: 180, textAlign: 'center' }}>{weekLabel}</strong>
-                <button
-                    type="button"
-                    style={navButton}
-                    aria-label="Semaine suivante"
-                    onClick={() => changeWeek((w) => addDays(w, 7))}
-                >
-                    <ChevronRight size={18} />
-                </button>
-                <button
-                    type="button"
-                    style={navButton}
-                    onClick={() => changeWeek(startOfWeek(new Date()))}
-                >
-                    Aujourd'hui
-                </button>
-            </div>
+      {/* Navigation de semaine */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          margin: '12px 0 16px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <button
+          type="button"
+          style={navButton}
+          aria-label="Semaine précédente"
+          onClick={() => changeWeek((w) => addDays(w, -7))}
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <strong style={{ minWidth: 180, textAlign: 'center' }}>
+          {weekLabel}
+        </strong>
+        <button
+          type="button"
+          style={navButton}
+          aria-label="Semaine suivante"
+          onClick={() => changeWeek((w) => addDays(w, 7))}
+        >
+          <ChevronRight size={18} />
+        </button>
+        <button
+          type="button"
+          style={navButton}
+          onClick={() => changeWeek(startOfWeek(new Date()))}
+        >
+          Aujourd'hui
+        </button>
+      </div>
 
       {loadError && (
         <p style={{ color: 'red' }}>
