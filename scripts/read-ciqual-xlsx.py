@@ -52,4 +52,4 @@ def read_xlsx(path):
     foods = [{'groups': dict(zip(group_headers, row[:6])), 'code': row[6], 'name': row[7], 'values': {key: row[i] if i < len(row) else '' for key, i in indexes.items()}} for row in rows[1:]]
     return foods
 if __name__ == '__main__':
-    print(json.dumps(read_xlsx(sys.argv[1]), ensure_ascii=False))
+    print(json.dumps(read_xlsx(sys.argv[1]), ensure_ascii=True))
