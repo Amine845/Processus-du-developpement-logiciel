@@ -81,8 +81,14 @@ test('populated migration, controlled backfill, category API, replay, remapping 
   mkdirSync(join(schema, 'migrations'), { recursive: true })
   cpSync('src/server/prisma/schema.prisma', join(schema, 'schema.prisma'))
   const migrations = 'src/server/prisma/migrations'
+  // Keep the current recipe schema for Prisma, but defer the category migration
+  // and its dependent label repair until the historical rows have been inserted.
+  const deferred = [
+    '20261105120000_ciqual_categories',
+    '20261211120000_ciqual_label_encoding',
+  ]
   for (const name of readdirSync(migrations))
-    if (!name.includes('ciqual_categories'))
+    if (!deferred.includes(name))
       cpSync(join(migrations, name), join(schema, 'migrations', name), {
         recursive: true,
       })
@@ -152,11 +158,10 @@ test('populated migration, controlled backfill, category API, replay, remapping 
     const before = await db.recipe.findMany({
       include: { ingredients: { include: { ingredient: true } }, steps: true },
     })
-    cpSync(
-      join(migrations, '20261105120000_ciqual_categories'),
-      join(schema, 'migrations/20261105120000_ciqual_categories'),
-      { recursive: true },
-    )
+    for (const name of deferred)
+      cpSync(join(migrations, name), join(schema, 'migrations', name), {
+        recursive: true,
+      })
     deploy()
     const legacy = await db.ciqualFood.findUnique({
       where: { code: '25029' },
