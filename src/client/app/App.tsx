@@ -15,6 +15,7 @@ import { RecipeDetailPage } from '../pages/RecipeDetailPage.tsx'
 import { ConfirmDialog } from '../components/common/ConfirmDialog'
 
 import { recipesApi, ApiError, photoUrl } from '../api/recipes.api.ts'
+import type { RecipeDietDTO } from '../../shared/types/recipe-diet.types'
 import type { RecipeSummaryDTO } from '../../shared/types/recipe.types'
 import type { TagDTO } from '../../shared/types/tag.types'
 import type { EquipmentDTO } from '../../shared/types/equipment.types'
@@ -52,6 +53,17 @@ type FlexibleRecipe = RecipeSummaryDTO & {
   recipeEquipments?: (number | FlexibleEquipment)[]
 }
 
+type DietFilter = 'all' | 'vegetarian' | 'vegan' | 'nonVegetarian' | 'unknown'
+
+function matchesDiet(diet: RecipeDietDTO | undefined, filter: DietFilter) {
+  if (filter === 'all') return true
+  if (filter === 'nonVegetarian') return diet?.vegetarian === 'no'
+  if (filter === 'unknown') {
+    return !diet || diet.vegetarian === 'unknown' || diet.vegan === 'unknown'
+  }
+  return diet?.[filter] === 'yes'
+}
+
 const normalizeText = (value: string) =>
   value
     .trim()
@@ -71,8 +83,9 @@ const RecipesPage = () => {
   const [tagsCatalog, setTagsCatalog] = useState<TagDTO[]>([])
   const [equipmentCatalog, setEquipmentCatalog] = useState<EquipmentDTO[]>([])
 
-  // --- ÉTATS DES FILTRES (ON STOCKE LES IDS SÉLECTIONNÉS) ---
+  // --- ÉTATS DES FILTRES ---
   const [searchQuery, setSearchQuery] = useState('')
+  const [dietFilter, setDietFilter] = useState<DietFilter>('all')
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([])
   const [selectedEquipmentIds, setSelectedEquipmentIds] = useState<number[]>([])
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
@@ -139,11 +152,13 @@ const RecipesPage = () => {
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
+    dietFilter !== 'all' ||
     selectedTagIds.length > 0 ||
     selectedEquipmentIds.length > 0
 
   const resetFilters = () => {
     setSearchQuery('')
+    setDietFilter('all')
     setSelectedTagIds([])
     setSelectedEquipmentIds([])
   }
@@ -226,7 +241,9 @@ const RecipesPage = () => {
       selectedEquipmentIds.length === 0 ||
       selectedEquipmentIds.every((id) => recipeEqIds.includes(id))
 
-    return textMatch && tagMatch && eqMatch
+    return (
+      textMatch && tagMatch && eqMatch && matchesDiet(recipe.diet, dietFilter)
+    )
   })
 
   const toggleTag = (id: number) => {
@@ -320,10 +337,18 @@ const RecipesPage = () => {
       </p>
 
       {/* BARRE DE RECHERCHE */}
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '12px',
+          marginBottom: '16px',
+        }}
+      >
         <div
           style={{
-            flex: 1,
+            flex: '1 1 260px',
+            minWidth: 0,
             display: 'flex',
             gap: '8px',
             alignItems: 'center',
@@ -346,6 +371,7 @@ const RecipesPage = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
               flex: 1,
+              minWidth: 0,
               border: 'none',
               background: 'transparent',
               outline: 'none',
@@ -368,6 +394,27 @@ const RecipesPage = () => {
             </button>
           )}
         </div>
+        <select
+          aria-label="Régime alimentaire"
+          value={dietFilter}
+          onChange={(e) => setDietFilter(e.target.value as DietFilter)}
+          style={{
+            minHeight: '40px',
+            padding: '0 12px',
+            background: 'var(--color-surface)',
+            color: 'var(--color-text)',
+            border: '1px solid var(--color-border)',
+            borderRadius: '8px',
+            fontFamily: 'inherit',
+            fontSize: 'var(--text-sm)',
+          }}
+        >
+          <option value="all">Tous les régimes</option>
+          <option value="vegetarian">Végétariennes</option>
+          <option value="vegan">Véganes</option>
+          <option value="nonVegetarian">Non végétariennes</option>
+          <option value="unknown">Régime à vérifier</option>
+        </select>
         <button
           type="button"
           aria-label="Options de filtres"
