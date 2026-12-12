@@ -2,7 +2,7 @@
 
 Référence locale : S3-T02. Priorité Must ; estimation initiale : 5 points / 8 h-personnes.
 Implémentation et validation automatisée livrées ; revue de parcours dans Electron à effectuer.
-Aucune tâche locale équivalente identifiée dans cette archive. Aucun ticket distant créé.
+Issue de réalisation fermée : [#76](https://github.com/Amine845/Processus-du-developpement-logiciel/issues/76). Validation du parcours suivie dans [#77](https://github.com/Amine845/Processus-du-developpement-logiciel/issues/77).
 Coordination : #33/#69 (référentiel et sélection), #74 (manuel), S3-T01 (classification),
 S3-T03 (calcul des macros). Leur clôture n'a pas servi de preuve d'intégration.
 

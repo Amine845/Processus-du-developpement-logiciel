@@ -50,6 +50,8 @@ Fixture artificielle A pour 100 g : énergie 200 kcal, protéines 10 g, glucides
 - Suppression annulée/échouée ; autre recette partageant l'ingrédient toujours intacte.
 - Clavier, toucher et focus ; 390 × 844 / 1440 × 900 sans débordement involontaire.
 
+Pour #27, vérifier que tous les ingrédients sélectionnés sont présents, qu’au moins un tag d’ingrédient sélectionné correspond et que les groupes de critères se combinent avec le titre. Sur mobile, vérifier aussi l’ouverture et la fermeture des filtres et la conservation des sélections.
+
 ## Preuves à relever
 
 | Élément                   | Résultat                       | Preuve | Anomalie / action |

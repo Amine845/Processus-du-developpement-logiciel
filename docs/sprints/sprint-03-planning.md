@@ -9,7 +9,7 @@
 - **Développeurs :** Titiplex, Qwantike, Ahrizmo, Amine845.
 - **Suivi :** [#73](https://github.com/Amine845/Processus-du-developpement-logiciel/issues/73).
 - **Statut :** proposition de préparation, pas engagement de capacité ni validation du PO.
-- **Publication :** tentative de mise à jour des cinq issues refusée par GitHub (403). Les descriptions du dossier sprint-03-issues sont prêtes à publier ; aucun ticket nouveau créé.
+- **Suivi actualisé le 12 décembre 2026.** Voir le [backlog](sprint-03-backlog.md) pour les issues et leur état.
 
 ## Objectif fonctionnel
 
@@ -21,17 +21,17 @@ Parcours : bibliothèque → création → recherche d'aliment → choix CIQUAL 
 
 Lecture du dépôt le 04/11/2026, sans exécution du produit ni des tests. Aucun nouveau fichier joint n'était accessible dans ce tour : la préparation s'appuie sur la branche de développement **Front**, commit **ca3fbe0604ddba042765c687052724ee1c7f389e**, également tête de Page-Recette-détaillé à la lecture. Les documents Sprint 2 sont lus sur **main**, commit **bbf76183ab0b0b907712c966f539ac0648cce660**, car Front ne contient pas son planning ni sa démo. Revalider les écarts si l'équipe utilise une archive ou un commit plus récent.
 
-| Élément                  | Constat dans Front                                                                                                      | Travail restant                                                              |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| CIQUAL                   | Tables, import complet/synchronisation, API et composants de recherche présents                                         | Les réutiliser ; ne pas refaire #33/#44/#69                                  |
-| Classification           | Pas de catégorie/groupe typé dans CiqualFood ; extracteur ne conserve pas les groupes                                   | S3-T01 : extraction, mapping, migration, filtre aliments/plats               |
-| Création                 | Datalist de six noms ; macros et matériel seulement locaux ; aucune transmission du code                                | S3-T02 : intégrer le composant existant et conserver le code de bout en bout |
-| Quantités et préparation | Quantité vide remplacée par 1 ; description utilisée comme seule étape                                                  | Validation stricte et vrai éditeur d'étapes dans S3-T02                      |
-| Identité Ingredient      | canonicalName unique ; ciqualCode optionnel au schéma, absent du DTO de recette                                         | Définir collisions/partage sans réassociation rétroactive                    |
-| Bibliothèque             | RecipesPage dans App.tsx est routée ; pas de barre de recherche ; RecipeListPage incomplet et inutilisé                 | #29 : un seul écran cohérent ; #27 : recherche combinée                      |
-| Fiche                    | Ingrédients et suppression présents ; pas d'étapes affichées ni portions interactives ; panne GET bloquée en chargement | #65 : lecture complète, erreurs, portions, macros                            |
-| Tags, équipement, photo  | Absents du modèle et des DTO                                                                                            | #71 pour tags ; matériel et photo séparés                                    |
-| Nutrition                | Valeurs CIQUAL consultables par aliment ; aucune chaîne recette/calcul complète observée                                | S3-T03 pour calcul ; #65 pour restitution                                    |
+| Élément                  | Constat dans Front                                                                                                      | Travail restant                                                                                                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CIQUAL                   | Tables, import complet/synchronisation, API et composants de recherche présents                                         | Les réutiliser ; ne pas refaire #33/#44/#69                                                                                                                     |
+| Classification           | Pas de catégorie/groupe typé dans CiqualFood ; extracteur ne conserve pas les groupes                                   | S3-T01 / [#75](https://github.com/Amine845/Processus-du-developpement-logiciel/issues/75) : extraction, mapping, migration, filtre aliments/plats               |
+| Création                 | Datalist de six noms ; macros et matériel seulement locaux ; aucune transmission du code                                | S3-T02 / [#76](https://github.com/Amine845/Processus-du-developpement-logiciel/issues/76) : intégrer le composant existant et conserver le code de bout en bout |
+| Quantités et préparation | Quantité vide remplacée par 1 ; description utilisée comme seule étape                                                  | Validation stricte et vrai éditeur d'étapes dans S3-T02                                                                                                         |
+| Identité Ingredient      | canonicalName unique ; ciqualCode optionnel au schéma, absent du DTO de recette                                         | Définir collisions/partage sans réassociation rétroactive                                                                                                       |
+| Bibliothèque             | RecipesPage dans App.tsx est routée ; pas de barre de recherche ; RecipeListPage incomplet et inutilisé                 | #29 : un seul écran cohérent ; #27 : recherche combinée                                                                                                         |
+| Fiche                    | Ingrédients et suppression présents ; pas d'étapes affichées ni portions interactives ; panne GET bloquée en chargement | #65 : lecture complète, erreurs, portions, macros                                                                                                               |
+| Tags, équipement, photo  | Absents du modèle et des DTO                                                                                            | #71 pour tags ; matériel et photo séparés                                                                                                                       |
+| Nutrition                | Valeurs CIQUAL consultables par aliment ; aucune chaîne recette/calcul complète observée                                | S3-T03 / [#78](https://github.com/Amine845/Processus-du-developpement-logiciel/issues/78) pour calcul ; #65 pour restitution                                    |
 
 Une issue fermée atteste son état GitHub, pas l'absence de régression dans la branche. Ce sprint reprend les lacunes de parcours observées sans déclarer les sprints précédents invalidés ou validés.
 
@@ -39,20 +39,20 @@ Une issue fermée atteste son état GitHub, pas l'absence de régression dans la
 
 Points sur l'échelle 1, 2, 3, 5, 8 ; heures-personnes incluant développement, tests et documentation propres. Ces valeurs ne remplacent pas d'estimations existantes du Project. S3-Txx sont des références locales, pas des numéros GitHub.
 
-| Référence                 | Résultat                                           | Priorité  | Points | h-personnes | Dépendances                                        |
-| ------------------------- | -------------------------------------------------- | --------- | -----: | ----------: | -------------------------------------------------- |
-| S3-T01                    | Aliments/plats séparés sans perte des liens        | Must      |      5 |           8 | Pipeline CIQUAL                                    |
-| S3-T02                    | Choix CIQUAL persisté, manuel, quantités et étapes | Must      |      5 |           8 | Contrat classification ; #74 pour cohérence manuel |
-| S3-T03                    | Calcul des macros et couverture                    | Must      |      5 |           8 | Contrat de S3-T02                                  |
-| #65                       | Fiche complète, portions et macros expliquées      | Must      |      5 |           8 | S3-T02/S3-T03                                      |
-| #29                       | Bibliothèque cohérente et recherche titre          | Must      |      3 |           4 | API recettes existante                             |
-| #71                       | Tags d'ingrédients persistés et exposés            | Haute     |      3 |           5 | Identité S3-T02                                    |
-| #27                       | Filtres combinés ingrédients/tags/titre            | Haute     |      5 |           7 | #29/#71                                            |
-| S3-T04                    | Intégration transversale, review et preuves        | Must      |      3 |           5 | Parcours retenu                                    |
-| **Total proposé**         | **Parcours et recherche étendue**                  |           | **34** |      **53** |                                                    |
-| #72, avec #51             | Photo facultative persistante                      | Extension |      5 |           8 | Création, bibliothèque, fiche                      |
-| Matériel, à découper      | Persister et restituer le matériel requis          | Extension |      3 |           5 | Modèle/DTO/création/fiche                          |
-| **Total avec extensions** |                                                    |           | **42** |      **66** |                                                    |
+| Référence                                                                                 | Résultat                                           | Priorité  | Points | h-personnes | Dépendances                                        |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------- | --------- | -----: | ----------: | -------------------------------------------------- |
+| S3-T01                                                                                    | Aliments/plats séparés sans perte des liens        | Must      |      5 |           8 | Pipeline CIQUAL                                    |
+| S3-T02                                                                                    | Choix CIQUAL persisté, manuel, quantités et étapes | Must      |      5 |           8 | Contrat classification ; #74 pour cohérence manuel |
+| S3-T03                                                                                    | Calcul des macros et couverture                    | Must      |      5 |           8 | Contrat de S3-T02                                  |
+| #65                                                                                       | Fiche complète, portions et macros expliquées      | Must      |      5 |           8 | S3-T02/S3-T03                                      |
+| #29                                                                                       | Bibliothèque cohérente et recherche titre          | Must      |      3 |           4 | API recettes existante                             |
+| #71                                                                                       | Tags d'ingrédients persistés et exposés            | Haute     |      3 |           5 | Identité S3-T02                                    |
+| #27                                                                                       | Filtres combinés ingrédients/tags/titre            | Haute     |      5 |           7 | #29/#71                                            |
+| S3-T04 / [#77](https://github.com/Amine845/Processus-du-developpement-logiciel/issues/77) | Intégration transversale, review et preuves        | Must      |      3 |           5 | Parcours retenu                                    |
+| **Total proposé**                                                                         | **Parcours et recherche étendue**                  |           | **34** |      **53** |                                                    |
+| #72, avec #51                                                                             | Photo facultative persistante                      | Extension |      5 |           8 | Création, bibliothèque, fiche                      |
+| Matériel, à découper                                                                      | Persister et restituer le matériel requis          | Extension |      3 |           5 | Modèle/DTO/création/fiche                          |
+| **Total avec extensions**                                                                 |                                                    |           | **42** |      **66** |                                                    |
 
 Le noyau du parcours (S3-T01/T02/T03/T04, #65, #29) vaut **26 points / 41 h-personnes**. Si la capacité est insuffisante, différer d'abord photo et matériel, puis #71/#27 ensemble après accord sur le périmètre ; la recherche par titre reste. Les cinq issues demandées sont préparées, même si toutes ne peuvent pas être engagées en même temps.
 
@@ -93,7 +93,7 @@ Limiter à une tâche principale en cours par membre ; faire avancer les dépend
 
 ## Validation et données
 
-Voir [scénario de review](sprint-03-demo.md) et [contrat nutritionnel](sprint-03-issues/task-recipe-nutrition.md).
+Voir [scénario de review](sprint-03-demo.md) et [contrat nutritionnel](https://github.com/Amine845/Processus-du-developpement-logiciel/issues/78).
 
 Commandes déjà présentes dans package.json : npm run lint ; npm run test ; npm run build ; npm run build:server ; npm run db:validate ; npm run test:db ; npm run test:repository ; npm run test:seed ; npm run test:ciqual ; npm run test:ciqual:sync ; npm run test:ciqual:api ; npm run format:check. Les exécuter dans l'environnement préparé et conserver les résultats ; elles **n'ont pas été exécutées pour cette préparation documentaire**. Ajouter les tests de nouveaux services et les intégrer à la CI lors de leur réalisation.
 
