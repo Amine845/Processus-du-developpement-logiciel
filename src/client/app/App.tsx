@@ -6,7 +6,7 @@ import {
   Navigate,
   useNavigate,
 } from 'react-router-dom'
-import { Search, SlidersHorizontal } from 'lucide-react'
+import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { Layout } from '../components/layout/layout'
 
 import { RecipeCreatePage } from '../pages/RecipeCreatePage'
@@ -72,24 +72,6 @@ const normalizeText = (value: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
-const getFilterChipStyle = (active: boolean): React.CSSProperties => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  minHeight: '34px',
-  padding: '6px 14px',
-  borderRadius: '999px',
-  border: '1px solid',
-  borderColor: active ? 'var(--color-accent)' : 'var(--color-border)',
-  background: active ? 'var(--color-accent)' : 'var(--color-background)',
-  color: active ? 'white' : 'var(--color-text)',
-  fontSize: 'var(--text-sm)',
-  lineHeight: 1.2,
-  fontWeight: active ? 600 : 400,
-  cursor: 'pointer',
-  whiteSpace: 'nowrap',
-  transition: 'all 0.15s ease',
-})
-
 const RecipesPage = () => {
   const navigate = useNavigate()
 
@@ -107,7 +89,7 @@ const RecipesPage = () => {
   const [dietFilter, setDietFilter] = useState<DietFilter>('all')
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([])
   const [selectedEquipmentIds, setSelectedEquipmentIds] = useState<number[]>([])
-  const [showFilters, setShowFilters] = useState(false)
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
 
   const [pendingDelete, setPendingDelete] = useState<RecipeSummaryDTO | null>(
     null,
@@ -169,10 +151,11 @@ const RecipesPage = () => {
     setRetryCount((c) => c + 1)
   }
 
-  const activeFilterCount = selectedTagIds.length + selectedEquipmentIds.length
-
   const hasActiveFilters =
-    searchQuery.trim() !== '' || dietFilter !== 'all' || activeFilterCount > 0
+    searchQuery.trim() !== '' ||
+    dietFilter !== 'all' ||
+    selectedTagIds.length > 0 ||
+    selectedEquipmentIds.length > 0
 
   const resetFilters = () => {
     setSearchQuery('')
@@ -236,6 +219,7 @@ const RecipesPage = () => {
         matchEquipment
     }
 
+    // Extraction sécurisée des IDs des tags et équipements de la recette
     const recipeTagIds: number[] = (recipe.recipeTags || recipe.tags || [])
       .map((t) => (typeof t === 'number' ? t : t.tagId || t.tag?.id || t.id))
       .filter((id): id is number => Boolean(id))
@@ -340,8 +324,6 @@ const RecipesPage = () => {
       </div>
     )
 
-  const filtersActiveOrOpen = showFilters || activeFilterCount > 0
-
   return (
     <div style={{ position: 'relative' }}>
       <h2 style={{ fontSize: 'var(--text-xl)' }}>Mes recettes</h2>
@@ -355,13 +337,13 @@ const RecipesPage = () => {
         Bibliothèque, recherche par nom, ingrédients, tags et équipement.
       </p>
 
-      {/* BARRE DE RECHERCHE + RÉGIME + BOUTON FILTRES */}
+      {/* BARRE DE RECHERCHE */}
       <div
         style={{
           display: 'flex',
           flexWrap: 'wrap',
-          gap: '10px',
-          marginBottom: showFilters ? '12px' : '20px',
+          gap: '12px',
+          marginBottom: '16px',
         }}
       >
         <div
@@ -371,15 +353,14 @@ const RecipesPage = () => {
             display: 'flex',
             gap: '8px',
             alignItems: 'center',
-            minHeight: '40px',
             background: 'var(--color-surface)',
-            padding: '0 12px',
+            padding: '8px 12px',
             borderRadius: '8px',
             border: '1px solid var(--color-border)',
           }}
         >
           <Search
-            size={18}
+            size={20}
             color="var(--color-text-muted)"
             aria-hidden="true"
           />
@@ -407,7 +388,6 @@ const RecipesPage = () => {
                 background: 'none',
                 border: 'none',
                 color: 'var(--color-text-muted)',
-                fontSize: 'var(--text-sm)',
                 cursor: 'pointer',
               }}
             >
@@ -415,7 +395,6 @@ const RecipesPage = () => {
             </button>
           )}
         </div>
-
         <select
           aria-label="Régime alimentaire"
           value={dietFilter}
@@ -429,7 +408,6 @@ const RecipesPage = () => {
             borderRadius: '8px',
             fontFamily: 'inherit',
             fontSize: 'var(--text-sm)',
-            cursor: 'pointer',
           }}
         >
           <option value="all">Tous les régimes</option>
@@ -438,192 +416,112 @@ const RecipesPage = () => {
           <option value="nonVegetarian">Non végétariennes</option>
           <option value="unknown">Régime à vérifier</option>
         </select>
-
         <button
           type="button"
-          aria-expanded={showFilters}
-          aria-controls="recipes-filters-panel"
-          onClick={() => setShowFilters((prev) => !prev)}
+          aria-label="Options de filtres"
+          onClick={() => setIsDrawerOpen(true)}
           style={{
-            display: 'inline-flex',
+            display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            padding: '0 14px',
+            padding: '0 16px',
             minHeight: '40px',
-            background: filtersActiveOrOpen
-              ? 'var(--color-accent)'
-              : 'var(--color-surface)',
-            color: filtersActiveOrOpen ? 'white' : 'var(--color-text)',
-            border: '1px solid',
-            borderColor: filtersActiveOrOpen
-              ? 'var(--color-accent)'
-              : 'var(--color-border)',
+            background: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
             borderRadius: '8px',
-            fontSize: 'var(--text-sm)',
-            fontWeight: 500,
             cursor: 'pointer',
-            whiteSpace: 'nowrap',
-            transition: 'all 0.15s ease',
           }}
         >
-          <SlidersHorizontal size={18} aria-hidden="true" />
-          <span>{showFilters ? 'Masquer les filtres' : 'Filtres'}</span>
-          {activeFilterCount > 0 && (
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                minWidth: '20px',
-                height: '20px',
-                padding: '0 6px',
-                borderRadius: '999px',
-                background: 'rgba(255, 255, 255, 0.25)',
-                fontSize: '12px',
-                fontWeight: 700,
-              }}
-            >
-              {activeFilterCount}
-            </span>
-          )}
+          <SlidersHorizontal size={20} aria-hidden="true" />
+          <span style={{ display: 'none' }} className="mobile-hidden">
+            Filtres
+          </span>
         </button>
       </div>
 
-      {/* PANNEAU REPLIABLE DES FILTRES UNIFORMISÉS */}
-      {showFilters && (
-        <div
-          id="recipes-filters-panel"
-          style={{
-            background: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
-            borderRadius: '12px',
-            padding: '16px',
-            marginBottom: '20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '16px',
-          }}
-        >
-          {tagsCatalog.length > 0 && (
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '8px',
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                    color: 'var(--color-text-muted)',
-                  }}
-                >
-                  Tags
-                </span>
-                {activeFilterCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedTagIds([])
-                      setSelectedEquipmentIds([])
-                    }}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      color: 'var(--color-accent)',
-                      fontSize: 'var(--text-sm)',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Effacer la sélection ({activeFilterCount})
-                  </button>
-                )}
-              </div>
-              <div
-                role="group"
-                aria-label="Filtrer par tags"
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                }}
-              >
-                {tagsCatalog.map((tag) => {
-                  const active = selectedTagIds.includes(tag.id)
-                  return (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleTag(tag.id)}
-                      style={getFilterChipStyle(active)}
-                    >
-                      {tag.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          {equipmentCatalog.length > 0 && (
-            <div
+      {/* BARRE DES TAGS DYNAMIQUES */}
+      <div
+        role="group"
+        aria-label="Filtrer par tags"
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '8px',
+          marginBottom: '12px',
+        }}
+      >
+        {tagsCatalog.map((tag) => {
+          const active = selectedTagIds.includes(tag.id)
+          return (
+            <button
+              key={tag.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => toggleTag(tag.id)}
               style={{
-                borderTop:
-                  tagsCatalog.length > 0
-                    ? '1px solid var(--color-border)'
-                    : 'none',
-                paddingTop: tagsCatalog.length > 0 ? '14px' : 0,
+                padding: '6px 16px',
+                borderRadius: '999px',
+                border: '1px solid',
+                borderColor: active
+                  ? 'var(--color-accent)'
+                  : 'var(--color-border)',
+                background: active
+                  ? 'var(--color-accent)'
+                  : 'var(--color-surface)',
+                color: active ? 'white' : 'inherit',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                fontWeight: active ? 600 : 400,
+                transition: 'all 0.2s ease',
               }}
             >
-              <span
-                style={{
-                  display: 'block',
-                  marginBottom: '8px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                  color: 'var(--color-text-muted)',
-                }}
-              >
-                Matériel requis
-              </span>
-              <div
-                role="group"
-                aria-label="Filtrer par matériel requis"
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                }}
-              >
-                {equipmentCatalog.map((eq) => {
-                  const active = selectedEquipmentIds.includes(eq.id)
-                  return (
-                    <button
-                      key={eq.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleEquipment(eq.id)}
-                      style={getFilterChipStyle(active)}
-                    >
-                      {eq.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+              {tag.label}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* BARRE DES ÉQUIPEMENTS DYNAMIQUES */}
+      <div
+        role="group"
+        aria-label="Filtrer par matériel requis"
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '8px',
+          marginBottom: '20px',
+        }}
+      >
+        {equipmentCatalog.map((eq) => {
+          const active = selectedEquipmentIds.includes(eq.id)
+          return (
+            <button
+              key={eq.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => toggleEquipment(eq.id)}
+              style={{
+                padding: '6px 14px',
+                borderRadius: '8px',
+                border: '1px solid',
+                borderColor: active
+                  ? 'var(--color-text)'
+                  : 'var(--color-border)',
+                background: active
+                  ? 'var(--color-text)'
+                  : 'var(--color-surface)',
+                color: active ? 'var(--color-surface)' : 'inherit',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                fontSize: 'var(--text-sm)',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              {eq.label}
+            </button>
+          )
+        })}
+      </div>
 
       {/* RÉSULTATS */}
       {recipes.length === 0 ? (
@@ -699,6 +597,125 @@ const RecipesPage = () => {
             )
           })}
         </div>
+      )}
+
+      {/* TIROIR MOBILE POUR OPTIONS SUPPLÉMENTAIRES */}
+      {isDrawerOpen && (
+        <>
+          <div
+            onClick={() => setIsDrawerOpen(false)}
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(0,0,0,0.5)',
+              zIndex: 40,
+            }}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Options de filtres"
+            style={{
+              position: 'fixed',
+              bottom: 0,
+              left: 0,
+              right: 0,
+              background: 'var(--color-background)',
+              borderTopLeftRadius: '16px',
+              borderTopRightRadius: '16px',
+              padding: '24px',
+              zIndex: 50,
+              boxShadow: '0 -4px 6px -1px rgba(0, 0, 0, 0.1)',
+              maxHeight: '80vh',
+              overflowY: 'auto',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '24px',
+              }}
+            >
+              <h3 style={{ fontSize: 'var(--text-lg)', margin: 0 }}>
+                Options de filtres
+              </h3>
+              <button
+                type="button"
+                aria-label="Fermer les options de filtres"
+                onClick={() => setIsDrawerOpen(false)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: 'var(--color-text)',
+                }}
+              >
+                <X size={24} />
+              </button>
+            </div>
+            <p
+              style={{
+                color: 'var(--color-text-muted)',
+                fontSize: 'var(--text-sm)',
+              }}
+            >
+              Tous les tags et équipements sont directement accessibles depuis
+              les barres de sélection principales sur l&apos;écran
+              d&apos;accueil.
+            </p>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                marginTop: '24px',
+              }}
+            >
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetFilters()
+                    setIsDrawerOpen(false)
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    background: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '8px',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Réinitialiser les filtres
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsDrawerOpen(false)}
+                style={{
+                  width: '100%',
+                  padding: '14px',
+                  background: 'var(--color-accent)',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                }}
+              >
+                Fermer ({filteredRecipes.length} résultats)
+              </button>
+            </div>
+          </div>
+        </>
       )}
 
       <ConfirmDialog
